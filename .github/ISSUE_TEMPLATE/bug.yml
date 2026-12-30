@@ -1,0 +1,15 @@
+name: Something is broken
+description: The game crashed, looked wrong or did something odd
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: What did you do, and what did you expect? A screenshot helps. }
+    validations: { required: true }
+  - type: input
+    id: where
+    attributes: { label: Where in the city or in which challenge?, placeholder: Mandvi, or Atal Flyover GP }
+  - type: input
+    id: computer
+    attributes: { label: Your computer and browser, placeholder: "Windows 11, Chrome, integrated graphics" }
+    validations: { required: true }

@@ -1,0 +1,16 @@
+name: A place, a joke or an idea
+description: Something Vadodara is missing
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: What should we add or change? }
+    validations: { required: true }
+  - type: input
+    id: spot
+    attributes: { label: Where is it? (for places), description: A link to the spot on OpenStreetMap is best }
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options: [{ label: I would like to build this myself }]

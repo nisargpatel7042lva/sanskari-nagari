@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.glb binary
+*.mp3 binary
+*.bin binary
+*.webp binary
+*.ktx2 binary
+map-src/* linguist-vendored
+public/** linguist-vendored

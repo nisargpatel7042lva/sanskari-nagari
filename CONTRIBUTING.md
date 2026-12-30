@@ -1,0 +1,47 @@
+# Join in
+
+Kem chho! Thank you for wanting to make Vadodara better, at least the digital one.
+
+## Help without writing code
+
+- **A place is missing or wrong?** Open an issue with its name, its spot on a map, and a photo you took yourself if you have one.
+- **Know a good Gujarati line?** Suggest what an aunty, an RTO officer or a rickshaw kaka should say.
+- **Found a bug?** Open an issue. Say what you did, what happened, and which computer and browser you use.
+
+## Change the code
+
+1. Fork the repository and make a branch.
+2. Run `npm install`, then `npm run dev`, and open http://localhost:5190.
+3. Make one change per pull request. For anything big, open an issue first so that nobody works for nothing.
+4. Run `npm run check` and `npm run build`.
+5. Open the pull request and add a screenshot if the change can be seen.
+
+## Good first changes
+
+| You want to | Look at |
+| --- | --- |
+| Add a place people can travel to | `SPOTS` in `src/game/travel.js` |
+| Add a challenge | `JOBS` in `src/game/jobs.js`, with the helpers in `src/game/kit.js` |
+| Change a spoken line | `src/game/lines.js` (subtitles) and `tools/audio/voices.py` (voices). Both lists must match |
+| Add a landmark | `tools/blender/landmarks2.py`, then `src/world/places.js` |
+| Fix a street or building | Fix it on [OpenStreetMap](https://www.openstreetmap.org) first, so that everyone gets it |
+
+These parts are built but not in the game yet: the Joy Train in Sayaji Baug (`loco` and `coach` in `public/models/places`) and the floral clock.
+
+## Useful to know
+
+- The world is in metres. x points east, z points south, and (0, 0) is latitude 22.3055, longitude 73.1875.
+- Game parts talk through `on` and `emit` in `src/core.js`.
+- In development, `window.D` in the browser console holds the player, the camera, the map and more. `D.teleport(x, z)` moves you.
+- The game must stay smooth on a laptop with built-in graphics. Use instancing for anything that appears many times.
+
+## Rules for content
+
+- **Funny, never hurtful.** Joke about vehicles, traffic and luck. Never about anyone's religion, caste, body, gender, language or poverty.
+- **No real people.** Do not use real names, voices or faces.
+- **Only free material.** Every photo, sound and model needs a licence that allows sharing. Add it to `CREDITS.md`, and to `src/ui/photos.json`, `refs.json` or `sounds.json`. Google Maps, Street View, film songs and files from other games are not free.
+- **Nothing from GTA.** No names, logos, music or files.
+
+By sending a change, you agree to share your code under the MIT licence and your models and textures under CC BY-SA 4.0.
+
+Please also read the [code of conduct](CODE_OF_CONDUCT.md).

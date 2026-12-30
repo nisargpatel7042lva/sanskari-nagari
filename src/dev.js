@@ -1,0 +1,8 @@
+// Test viewer: the city plus a line-up of everything that moves.
+import './view.js'; import { THREE, G } from './core.js';
+import { loadPeople, Human, Beast, sitter, crowd, HERO, COP } from './actors/people.js'; import { loadCars, vehicleMaterials, makeWheels, startWheels, endWheels, TYPES } from './actors/models.js'; import { Vehicle, setScene, vehicles } from './actors/vehicles.js';
+while (!window.D?.ready) await new Promise((r) => setTimeout(r, 50));
+await Promise.all([loadPeople(() => {}), loadCars()]); vehicleMaterials(); setScene(D.scene); makeWheels(D.scene); const live = [];
+D.line = (x, z, dx = 1, dz = 0) => { let k = 0; for (const t of Object.keys(TYPES)) { k += TYPES[t].wid / 2 + 1; const v = new Vehicle(t, x + dx * k, z + dz * k, Math.atan2(-dz, dx)); v.near = true; if (t !== 'bus') v.t.seats.forEach((s, i) => (v.t.two || t === 'rickshaw' || t === 'chhakdo') && v.sit(crowd[(i + k | 0) % crowd.length], i)); k += TYPES[t].wid / 2; } };
+D.folk = (x, z) => { ['idle_breathe', 'walk', 'run', 'sprint', 'dance', 'dance2', 'angry', 'cheer', 'wave', 'talk', 'sit_chair_idle'].forEach((c, i) => { const h = new Human(i === 0 ? HERO : i === 1 ? COP : crowd[i]); h.root.position.set(x + i * 1.3, 0, z); h.play(c, 0); D.scene.add(h.root); live.push((d) => h.update(d)); }); ['cow_brown', 'cow_black', 'bull', 'dog', 'goat', 'horse'].forEach((k, i) => { const b = new Beast(k); b.root.position.set(x + i * 2.4, 0, z + 5); D.scene.add(b.root); live.push((d) => b.update(d, 1)); }); };
+let l = performance.now(); D.tick = () => { const n = performance.now(), d = Math.min(0.05, (n - l) / 1000); l = n; for (const f of live) f(d); startWheels(); for (const v of vehicles) v.place(d); endWheels(); }; setInterval(D.tick, 16); D.full = true;

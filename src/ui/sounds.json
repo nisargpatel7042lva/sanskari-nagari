@@ -1,0 +1,42 @@
+[
+ {
+  "what": "dhol",
+  "file": "dhol1.mp3",
+  "title": "DHOL BEAT.wav",
+  "author": "Johnny Kalsi",
+  "license": "CC BY 3.0",
+  "url": "https://commons.wikimedia.org/wiki/File:DHOL_BEAT.wav"
+ },
+ {
+  "what": "baraat dhol",
+  "file": "dhol2.mp3",
+  "title": "Maharashtrian Dhol Perform 001.ogg",
+  "author": "Satyam Vishwakarma",
+  "license": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Maharashtrian_Dhol_Perform_001.ogg"
+ },
+ {
+  "what": "temple aarti",
+  "file": "aarti.mp3",
+  "title": "Aarti Puja, Ganpati Vandana.ogg",
+  "author": "Shri hari om sharan ji",
+  "license": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:Aarti_Puja,_Ganpati_Vandana.ogg"
+ },
+ {
+  "what": "palm squirrel",
+  "file": "squirrel.mp3",
+  "title": "Jungle palm squirrel.oga",
+  "author": "L. Shyamal",
+  "license": "CC BY 2.5",
+  "url": "https://commons.wikimedia.org/wiki/File:Jungle_palm_squirrel.oga"
+ },
+ {
+  "what": "peacock",
+  "file": "peacock.mp3",
+  "title": "Pavo cristatus (call).ogg",
+  "author": "Ke4roh",
+  "license": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:Pavo_cristatus_(call).ogg"
+ }
+]
