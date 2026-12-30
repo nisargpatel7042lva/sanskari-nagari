@@ -1,5 +1,5 @@
 // Everything painted by code: building fronts, shop signs, hoardings, leaves.
-import { THREE, rng } from '../core.js';
+import { image } from '../net.js'; import { THREE, rng } from '../core.js';
 
 const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const FONT = '"Baloo Bhai 2", "Nirmala UI", sans-serif';
@@ -76,7 +76,7 @@ function path(g, x, y, w, h) { g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y 
 
 // Photo materials: plaster, a carved zarokha and a wada verandah from old Vadodara, metal and roof tiles (see CREDITS)
 export let parts = null;
-export async function loadParts() { const i = new Image(); i.src = './tex/parts.webp'; await i.decode(); parts = i; }
+export async function loadParts() { parts = await image('./tex/parts.webp'); }
 export function tilesTex() { const c = canvas(256), g = c.getContext('2d'); g.filter = 'saturate(1.3) sepia(.35) brightness(1.15)'; g.drawImage(parts, 772, 772, 248, 248, 0, 0, 256, 256); g.filter = 'none'; const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 export function facades(px = 1024) {
   const names = Object.keys(LAY); const data = new Uint8Array(px * px * 4 * names.length); const work = canvas(S * 2), out = canvas(px); const g = work.getContext('2d'), o = out.getContext('2d', { willReadFrequently: true }); const r = rng(11);

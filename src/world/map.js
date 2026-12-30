@@ -1,5 +1,5 @@
 // The real map of Vadodara: roads, buildings, ground heights, and the questions the game asks about them.
-import { Hash, clamp, d2, lerp } from '../core.js';
+import { image } from '../net.js'; import { Hash, clamp, d2, lerp } from '../core.js';
 
 export const map = { ready: false };
 export const FLOOR = 3.2;
@@ -13,7 +13,7 @@ export const JOY = { x: 165, z: -1010, rx: 45, rz: 75 }; const onTrack = (x, z) 
 export async function loadMap(progress = () => {}) {
   const [j, bin, img] = await Promise.all([
     fetch('./data/map.json').then((r) => r.json()), fetch('./data/city.bin').then((r) => r.arrayBuffer()),
-    new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = './data/ground.png'; }),
+    image('./data/ground.png'),
   ]);
   progress(0.4);
   [X0, Z0, X1, Z1] = map.world = j.world; RES = j.res; map.groundImage = img;

@@ -1,13 +1,12 @@
 // Draws Vadodara: buildings, ground, water, roads, flyovers, trees and street furniture, tile by tile.
-import { THREE, G, clamp, d2, lerp, rng, smooth } from '../core.js';
+import { image } from '../net.js'; import { THREE, G, clamp, d2, lerp, rng, smooth } from '../core.js';
 import { FLOOR, TILE, along, map, terrain, tile } from './map.js';
 import { LAY, facades, glow, hoardings, leaves, noise, signs } from './paint.js';
 import { Geo } from './geo.js';
 
 export const U = { night: { value: 0 }, lights: { value: 0 }, time: { value: 0 }, wet: { value: 0 }, noise: { value: null }, wind: { value: 0.5 } };
 export const mats = {}; export const city = { group: new THREE.Group(), tiles: [], water: null };
-const loader = new THREE.TextureLoader();
-const load = (n, srgb = true) => { const t = loader.load(`./tex/${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const load = (n, srgb = true) => { const t = new THREE.Texture(); image(`./tex/${n}.webp`).then((i) => { t.image = i; t.needsUpdate = true; }, (e) => console.error(`No texture ${n}`, e)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 // Adds code to a standard material.
 export function patch(m, { vertHead = '', vert = '', fragHead = '', color = '', rough = '', emissive = '', normal = '' }, uniforms = {}, key = '') {
