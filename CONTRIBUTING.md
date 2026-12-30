@@ -35,7 +35,7 @@ These parts are built but not in the game yet: the Joy Train in Sayaji Baug (`lo
 - In development, `window.D` in the browser console holds the player, the camera, the map and more. `D.teleport(x, z)` moves you.
 - The game must stay smooth on a laptop with built-in graphics. Use instancing for anything that appears many times.
 - Changing how things look? In the browser console, `S = await import('/tools/shots.js'); await S.take('before')` photographs and times eight fixed views. Do it again as `after` when you are done, then compare with `S.show('before', 'after')`.
-- Landmarks are built from real shapes (`tools/landmarks/kit.py` has walls with openings, columns, domes, balconies, roofs) and share a few materials in `src/world/stone.js`. Never paste a photo on a building. How to build one is written at the top of `tools/landmarks/build.py`.
+- Landmarks are built from real shapes (`tools/landmarks/kit.py` has walls with openings, columns, domes, balconies, roofs) and share a few materials in `src/world/stone.js`. Never paste a photo on a building. How to build one is written at the top of `tools/landmarks/build.py`. Then raise `VERSION` in `src/world/places.js`, so that browsers fetch the new file.
 - Haze, sunlight glow and street light come from `src/world/air.js`. A material with its own `onBeforeCompile` must call `breathe` from there.
 
 ## Rules for content

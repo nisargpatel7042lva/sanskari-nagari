@@ -23,10 +23,11 @@ export const PLACES = [
   { file: 'kashi', x: 747, z: 2028, turn: -1.37, flood: 0.45 },
   { file: 'bus', x: -626, z: -866, turn: -1.38, flood: 0.25, scale: 0.9 },
 ];
+const VERSION = 2;      // raise this when a landmark changes: browsers keep the files for a day
 export async function loadPlaces(scene, progress = () => {}) {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); let n = 0;
   await Promise.all(PLACES.map(async (p) => {
-    const [g, solid] = await Promise.all([loader.loadAsync(`./models/places/${p.file}.glb`), fetch(`./models/places/${p.file}.solid.json`).then((r) => r.json())]);
+    const [g, solid] = await Promise.all([loader.loadAsync(`./models/places/${p.file}.glb?v=${VERSION}`), fetch(`./models/places/${p.file}.solid.json?v=${VERSION}`).then((r) => r.json())]);
     const o = p.model = g.scene; o.position.set(p.x, p.y ?? 0, p.z); o.rotation.y = p.turn; o.scale.setScalar(p.scale ?? 1);
     const kit = g.asset.generator?.includes('kit'); p.small = kit ? o.getObjectByName('small') : null; p.small?.traverse((m) => { m.userData.small = true; });
     o.traverse((m) => { if (!m.isMesh) return; m.castShadow = !m.userData.small; m.receiveShadow = true; if (kit) { m.material = material(m.material.name, p.flood ?? 0.3); return; } for (const t of [m.material].flat()) flood(t, p.flood ?? 0.3); }); scene.add(o); progress(++n / PLACES.length);
