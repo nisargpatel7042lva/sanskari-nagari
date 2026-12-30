@@ -3,6 +3,7 @@ import { THREE } from '../core.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { map } from './map.js';
 import { U } from './city.js';
+import { breathe } from './air.js';
 import { tilesTex } from './paint.js';
 
 // x, z: where the middle of the model stands. turn: how the front is turned (0 = the front looks south, +z).
@@ -35,5 +36,10 @@ let tiles;
 function flood(m, power) {
   if (m.name === 'tiles') { m.map = tiles ??= tilesTex(); m.color.set(0xffd9c4); m.needsUpdate = true; }
   if (m.map) { m.map.anisotropy = 8; } if (m.normalScale) m.normalScale.set(0.8, 0.8); m.envMapIntensity = 0.6;
-  m.onBeforeCompile = (s) => { s.uniforms.uNight = U.lights; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHigh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHigh = position.y;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; varying float vHigh;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1., .74, .42) * uNight * ${power.toFixed(3)} * (.55 + .9 * exp(-max(vHigh, 0.) * .05));`); }; m.customProgramCacheKey = () => 'flood' + power;
+  m.onBeforeCompile = (s) => { breathe(s); s.uniforms.uNight = U.lights; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHigh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHigh = position.y;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; varying float vHigh;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1., .74, .42) * uNight * ${power.toFixed(3)} * (.55 + .9 * exp(-max(vHigh, 0.) * .05));`); }; m.customProgramCacheKey = () => 'flood' + power;
+}
+// Is this spot under a famous building or a railway platform? (No weeds there.)
+let boxes; export function near(x, z) {
+  boxes ??= [...PLACES.filter((p) => p.model).map((p) => { const b = new THREE.Box3().setFromObject(p.model); return [b.min.x - 2, b.min.z - 2, b.max.x + 2, b.max.z + 2]; }), ...map.platforms.map((p) => { let b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 2) b = [Math.min(b[0], p[i]), Math.min(b[1], p[i + 1]), Math.max(b[2], p[i]), Math.max(b[3], p[i + 1])]; return b; })];
+  return boxes.some((b) => x > b[0] && z > b[1] && x < b[2] && z < b[3]);
 }

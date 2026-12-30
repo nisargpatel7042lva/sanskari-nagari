@@ -34,7 +34,7 @@ const Qx = new THREE.Quaternion();
 
 export class Human {
   constructor(kind) {
-    this.kind = kind; const k = kinds[kind]; this.sex = k.sex; this.root = new THREE.Group(); this.body = clone(k.scene); this.root.add(this.body); this.bones = {}; this.body.traverse((o) => { if (o.isBone) this.bones[o.name.replace('Bip01_', '')] = o; if (o.isSkinnedMesh) o.bindMode = 'attached'; });
+    this.kind = kind; const k = kinds[kind]; this.sex = k.sex; this.root = new THREE.Group(); this.body = clone(k.scene); this.root.add(this.body); this.bones = {}; this.skins = []; this.body.traverse((o) => { if (o.isBone) this.bones[o.name.replace('Bip01_', '')] = o; if (o.isBone && !o.parent.isBone) o.visible = false; if (o.isSkinnedMesh) { o.bindMode = 'attached'; this.skins.push(o); } });
     this.mixer = new THREE.AnimationMixer(this.body); this.scale = this.bones.Pelvis.position.length() / REST[this.sex] || 1; this.actions = {}; this.reach = { L: 0, R: 0 }; this.goal = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.play('idle_breathe', 0);
   }
   action(n) { return (this.actions[n] ??= (() => { const c = clips[this.sex][n].clone(); for (const t of c.tracks) if (/Pelvis\.position$/.test(t.name)) for (let i = 0; i < t.values.length; i++) t.values[i] = i % 3 === 1 ? t.values[i] * this.scale : 0; const a = this.mixer.clipAction(c); if (/dance|cheer|wave|angry/.test(n)) a.setLoop(THREE.LoopPingPong, Infinity); return a; })()); }
@@ -48,6 +48,8 @@ export class Human {
     turnBone(up, Qx.setFromUnitVectors(vb.sub(va).normalize(), el.clone().sub(va).normalize())); fo.getWorldPosition(vb); ha.getWorldPosition(vc); vt.copy(va).addScaledVector(vd, d); turnBone(fo, Qx.setFromUnitVectors(vc.sub(vb).normalize(), vt.sub(vb).normalize()));
   }
   lean(a, bone = 'Spine') { this.root.updateMatrixWorld(true); turnBone(this.bones[bone], Qx.setFromAxisAngle(va.set(1, 0, 0).transformDirection(this.root.matrixWorld), a)); }
+  // Far away people have no shadow and very far ones are not drawn
+  far(d) { const s = d < 45; if (s !== this.shaded) { this.shaded = s; for (const o of this.skins) o.castShadow = s; } this.body.visible = d < 150; }
   dispose() { this.mixer.stopAllAction(); this.root.removeFromParent(); this.body.traverse((o) => o.isSkinnedMesh && o.skeleton.dispose()); }
 }
 
@@ -64,6 +66,6 @@ export function sitter(kind, pose) {
 
 // ---- Animals walk by swinging their legs
 export class Beast {
-  constructor(kind) { this.kind = kind; this.root = new THREE.Group(); this.body = clone(beasts[kind]); this.root.add(this.body); this.legs = []; const find = (re) => { let b = null; this.body.traverse((o) => { if (o.isBone && re.test(o.name)) b ??= o; }); return b; }; for (const [re, ph, k] of [[/_L_Thigh$/, 0, 1], [/_R_Thigh$/, Math.PI, 1], [/_L_UpperArm$/, Math.PI * 1.1, 1], [/_R_UpperArm$/, 0.1, 1], [/_L_Calf$/, 0.9, 0.6], [/_R_Calf$/, Math.PI + 0.9, 0.6], [/_L_Forearm$/, Math.PI * 1.1 + 0.9, -0.5], [/_R_Forearm$/, 1, -0.5]]) { const b = find(re); if (b) this.legs.push({ b, rest: b.quaternion.clone(), ph, k }); } this.neck = find(/_Neck$/); if (this.neck) this.neckRest = this.neck.quaternion.clone(); this.tail = find(/_Tail1$/); if (this.tail) this.tailRest = this.tail.quaternion.clone(); this.t = rand(9); this.swing = 0; }
+  constructor(kind) { this.kind = kind; this.root = new THREE.Group(); this.body = clone(beasts[kind]); this.root.add(this.body); this.body.traverse((o) => { if (o.isBone && !o.parent.isBone) o.visible = false; }); this.legs = []; const find = (re) => { let b = null; this.body.traverse((o) => { if (o.isBone && re.test(o.name)) b ??= o; }); return b; }; for (const [re, ph, k] of [[/_L_Thigh$/, 0, 1], [/_R_Thigh$/, Math.PI, 1], [/_L_UpperArm$/, Math.PI * 1.1, 1], [/_R_UpperArm$/, 0.1, 1], [/_L_Calf$/, 0.9, 0.6], [/_R_Calf$/, Math.PI + 0.9, 0.6], [/_L_Forearm$/, Math.PI * 1.1 + 0.9, -0.5], [/_R_Forearm$/, 1, -0.5]]) { const b = find(re); if (b) this.legs.push({ b, rest: b.quaternion.clone(), ph, k }); } this.neck = find(/_Neck$/); if (this.neck) this.neckRest = this.neck.quaternion.clone(); this.tail = find(/_Tail1$/); if (this.tail) this.tailRest = this.tail.quaternion.clone(); this.t = rand(9); this.swing = 0; }
   update(dt, speed, gait = 3.2) { this.t += dt; this.swing += (clamp(speed / 1.2) - this.swing) * Math.min(1, dt * 4); this.step = (this.step ?? 0) + dt * Math.max(speed * gait, 0); const ax = va.set(1, 0, 0).transformDirection(this.root.matrixWorld); for (const l of this.legs) { l.b.quaternion.copy(l.rest); if (this.swing > 0.02) turnBone(l.b, Qx.setFromAxisAngle(ax, Math.sin(this.step + l.ph) * 0.5 * l.k * this.swing * Math.min(1.5, 0.7 + speed * 0.12))); } if (this.neck) { this.neck.quaternion.copy(this.neckRest); turnBone(this.neck, Qx.setFromAxisAngle(ax, Math.sin(this.t * 0.7) * 0.09 + (this.nod ?? 0))); } if (this.tail) { this.tail.quaternion.copy(this.tailRest); turnBone(this.tail, Qx.setFromAxisAngle(vb.set(0, 0, 1).transformDirection(this.root.matrixWorld), Math.sin(this.t * 2.1) * 0.35)); } }
 }

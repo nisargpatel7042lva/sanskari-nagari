@@ -11,6 +11,7 @@ You need a laptop or desktop with a keyboard and mouse. Nothing to install.
 | | |
 | --- | --- |
 | ![Laxmi Vilas Palace](docs/palace.jpg) | ![The garba stage](docs/garba-stage.jpg) |
+| ![Driving to Mandvi in the evening](docs/mandvi-evening.jpg) | ![Riding a rickshaw to Mandvi at night](docs/night-drive.jpg) |
 
 ## What you can do
 

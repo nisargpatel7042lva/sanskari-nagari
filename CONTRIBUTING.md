@@ -34,6 +34,8 @@ These parts are built but not in the game yet: the Joy Train in Sayaji Baug (`lo
 - Game parts talk through `on` and `emit` in `src/core.js`.
 - In development, `window.D` in the browser console holds the player, the camera, the map and more. `D.teleport(x, z)` moves you.
 - The game must stay smooth on a laptop with built-in graphics. Use instancing for anything that appears many times.
+- Changing how things look? In the browser console, `S = await import('/tools/shots.js'); await S.take('before')` photographs and times eight fixed views. Do it again as `after` when you are done, then compare with `S.show('before', 'after')`.
+- Haze, sunlight glow and street light come from `src/world/air.js`. A material with its own `onBeforeCompile` must call `breathe` from there.
 
 ## Rules for content
 

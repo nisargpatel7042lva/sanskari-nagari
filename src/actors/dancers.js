@@ -1,5 +1,5 @@
 // A garba crowd. One routine is worked out on a real skeleton, baked into textures, and then hundreds of people dance it on the graphics card.
-import { THREE, TAU, clamp, lerp, rng, smooth } from '../core.js'; import { Human } from './people.js'; import { MeshoptSimplifier } from 'meshoptimizer';
+import { THREE, TAU, clamp, lerp, rng, smooth } from '../core.js'; import { Human } from './people.js'; import { MeshoptSimplifier } from 'meshoptimizer'; import { breathe } from '../world/air.js';
 export const BEATS = 8; const F = 32, W = 1024;
 // Where the hands are on each beat: [left hand, right hand], x to the left, y up, z to the front. A clap is where both meet.
 const c = (x, y, z) => [[x + 0.035, y, z], [x - 0.035, y, z]];
@@ -30,7 +30,7 @@ const HEAD = `uniform highp sampler2D tPos; uniform highp sampler2D tNor; unifor
 ivec2 texelOf(int f){ return ivec2(gl_VertexID % ${W}, f * uRows + gl_VertexID / ${W}); }
 void frames(out int a, out int b, out float k){ float x = fract((uBeat + iDance.x) / ${BEATS}.) * ${F}.; a = int(floor(x)) % ${F}; k = fract(x); b = (a + 1) % ${F}; int m = int(iDance.y + .5) * ${F}; a += m; b += m; }`;
 function bakeMaterial(m, u, costume) {
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <beginnormal_vertex>', 'int fa, fb; float fk; frames(fa, fb, fk); vec3 objectNormal = normalize(mix(texelFetch(tNor, texelOf(fa), 0).xyz, texelFetch(tNor, texelOf(fb), 0).xyz, fk));').replace('#include <begin_vertex>', 'vec3 transformed = mix(texelFetch(tPos, texelOf(fa), 0).xyz, texelFetch(tPos, texelOf(fb), 0).xyz, fk);');
+  m.onBeforeCompile = (s) => { breathe(s); Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <beginnormal_vertex>', 'int fa, fb; float fk; frames(fa, fb, fk); vec3 objectNormal = normalize(mix(texelFetch(tNor, texelOf(fa), 0).xyz, texelFetch(tNor, texelOf(fb), 0).xyz, fk));').replace('#include <begin_vertex>', 'vec3 transformed = mix(texelFetch(tPos, texelOf(fa), 0).xyz, texelFetch(tPos, texelOf(fb), 0).xyz, fk);');
     if (costume) s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2(uv.x, (7. - mod(iDance.z + float(uv.x < -900.), 8.) + clamp(uv.y, .012, .988)) / 8.);'); }; m.customProgramCacheKey = () => `garba${costume ? 1 : 0}`; return m;
 }
 const tex = (d, rows, type) => { const t = new THREE.DataTexture(d, W, rows, THREE.RGBAFormat, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
