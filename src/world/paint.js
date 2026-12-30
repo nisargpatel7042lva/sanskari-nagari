@@ -74,7 +74,7 @@ const art = {
 };
 function path(g, x, y, w, h) { g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + h * .42); g.quadraticCurveTo(x, y + h * .12, x + w / 2, y); g.quadraticCurveTo(x + w, y + h * .12, x + w, y + h * .42); g.lineTo(x + w, y + h); g.closePath(); }
 
-// Photo materials: plaster, a carved zarokha and a wada verandah from old Vadodara, metal and roof tiles (see CREDITS)
+// Plaster, metal and roof tiles (see CREDITS), and a carved zarokha and a wada verandah drawn from our own models (tools/landmarks/parts.py)
 export let parts = null;
 export async function loadParts() { parts = await image('./tex/parts.webp'); }
 export function tilesTex() { const c = canvas(256), g = c.getContext('2d'); g.filter = 'saturate(1.3) sepia(.35) brightness(1.15)'; g.drawImage(parts, 772, 772, 248, 248, 0, 0, 256, 256); g.filter = 'none'; const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }

@@ -6,7 +6,7 @@ The source code is under the [MIT licence](LICENSE). Everything else came from p
 | --- | --- | --- |
 | Source code | `src`, `tools` | MIT |
 | Map data | `map-src`, `public/data` | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). © OpenStreetMap contributors. Building shapes from the Overture Maps Foundation, including Microsoft ML Buildings and Google Open Buildings |
-| Landmark models and textures | `public/models`, `public/tex` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), because some textures are made from the photographs below |
+| Landmark models and textures | `public/models`, `public/tex` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Shapes and carvings were made for this game; brick, stone, plaster and roof tiles come from the CC0 pictures in the row "Ground and wall textures" |
 | People and animals | `public/models` | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT, © Microsoft Corporation. Sizes, clothes and movements were changed |
 | Ground and wall textures | `public/tex` | [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0 |
 | Spoken lines | `public/audio/vo` | Made for this game with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), a computer voice. No real person is imitated |
@@ -14,9 +14,9 @@ The source code is under the [MIT licence](LICENSE). Everything else came from p
 | Fonts | npm packages | Baloo Bhai 2 and Barlow Condensed, OFL 1.1 |
 | Libraries | npm packages | three.js (MIT), meshoptimizer (MIT), N8AO (CC0) |
 
-## Photographs used in textures
+## Photographs looked at while modelling
 
-Cropped, straightened and cleaned from Wikimedia Commons:
+No part of these is in the game:
 
 | For | Photo | Author | Licence |
 | --- | --- | --- | --- |
@@ -29,13 +29,6 @@ Cropped, straightened and cleaned from Wikimedia Commons:
 | Kirti Mandir | [Kirtimandir.jpg](https://commons.wikimedia.org/wiki/File:Kirtimandir.jpg) | Snehrashmi | CC BY-SA 4.0 |
 | carved windows | [Zarokha at Mandavi Vadodara.jpg](https://commons.wikimedia.org/wiki/File:Zarokha_at_Mandavi_Vadodara.jpg) | Sneha G Gupta | CC BY-SA 4.0 |
 | Nyay Mandir | [Nyay Mandir - Vadodara - Gujarat - DSC001.jpg](https://commons.wikimedia.org/wiki/File:Nyay_Mandir_-_Vadodara_-_Gujarat_-_DSC001.jpg) | Snehrashmi | CC BY-SA 4.0 |
-
-## Photographs looked at while modelling
-
-No part of these is in the game:
-
-| For | Photo | Author | Licence |
-| --- | --- | --- | --- |
 | Faculty of Arts | [D.N.Hall, Maharaja Sayajirao University Of Baroda.jpg](https://commons.wikimedia.org/wiki/File:D.N.Hall,_Maharaja_Sayajirao_University_Of_Baroda.jpg) | Yash1984 | CC BY-SA 4.0 |
 | Faculty of Arts | [MSU3.jpg](https://commons.wikimedia.org/wiki/File:MSU3.jpg) | Weirdlywired193 | CC BY-SA 4.0 |
 | Faculty of Arts | [Maharaja Sayajirao University.jpg](https://commons.wikimedia.org/wiki/File:Maharaja_Sayajirao_University.jpg) | Yann | CC BY-SA 3.0 |

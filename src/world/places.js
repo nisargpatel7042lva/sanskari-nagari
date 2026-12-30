@@ -1,10 +1,12 @@
-// Landmarks modelled in Blender from photos (tools/blender), set on their real spots.
+// The famous buildings, set on their real spots. The modelled ones (tools/landmarks) get their materials from stone.js; the older ones come from Blender (tools/blender).
 import { THREE } from '../core.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { map } from './map.js';
 import { U } from './city.js';
 import { breathe } from './air.js';
 import { tilesTex } from './paint.js';
+import { material } from './stone.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 // x, z: where the middle of the model stands. turn: how the front is turned (0 = the front looks south, +z).
 export const PLACES = [
@@ -22,15 +24,18 @@ export const PLACES = [
   { file: 'bus', x: -626, z: -866, turn: -1.38, flood: 0.25, scale: 0.9 },
 ];
 export async function loadPlaces(scene, progress = () => {}) {
-  const loader = new GLTFLoader(); let n = 0;
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); let n = 0;
   await Promise.all(PLACES.map(async (p) => {
     const [g, solid] = await Promise.all([loader.loadAsync(`./models/places/${p.file}.glb`), fetch(`./models/places/${p.file}.solid.json`).then((r) => r.json())]);
     const o = p.model = g.scene; o.position.set(p.x, p.y ?? 0, p.z); o.rotation.y = p.turn; o.scale.setScalar(p.scale ?? 1);
-    o.traverse((m) => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; for (const t of [m.material].flat()) flood(t, p.flood ?? 0.3); }); scene.add(o); progress(++n / PLACES.length);
+    const kit = g.asset.generator?.includes('kit'); p.small = kit ? o.getObjectByName('small') : null; p.small?.traverse((m) => { m.userData.small = true; });
+    o.traverse((m) => { if (!m.isMesh) return; m.castShadow = !m.userData.small; m.receiveShadow = true; if (kit) { m.material = material(m.material.name, p.flood ?? 0.3); return; } for (const t of [m.material].flat()) flood(t, p.flood ?? 0.3); }); scene.add(o); progress(++n / PLACES.length);
     const s = Math.sin(p.turn), c = Math.cos(p.turn), k = p.scale ?? 1;
     for (const [x0, z0, x1, z1, top, y0 = -5] of solid) { const q = []; for (const [a, b] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) q.push(p.x + (a * c + b * s) * k, p.z + (-a * s + b * c) * k); const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; const b = { p: q, top: top * k, y0, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; map.solids.add(...b.box, b); }
   }));
 }
+// Balusters, struts and glazing bars are only drawn when you are near enough to see them
+export function updatePlaces(cam) { for (const p of PLACES) if (p.small) p.small.visible = Math.hypot(cam.x - p.x, cam.y, cam.z - p.z) < 210; }
 // Warm lamps from below at night
 let tiles;
 function flood(m, power) {

@@ -23,7 +23,7 @@ Kem chho! Thank you for wanting to make Vadodara better, at least the digital on
 | Add a place people can travel to | `SPOTS` in `src/game/travel.js` |
 | Add a challenge | `JOBS` in `src/game/jobs.js`, with the helpers in `src/game/kit.js` |
 | Change a spoken line | `src/game/lines.js` (subtitles) and `tools/audio/voices.py` (voices). Both lists must match |
-| Add a landmark | `tools/blender/landmarks2.py`, then `src/world/places.js` |
+| Add or improve a landmark | `tools/landmarks` (small Python scripts, no Blender needed), then `src/world/places.js` |
 | Fix a street or building | Fix it on [OpenStreetMap](https://www.openstreetmap.org) first, so that everyone gets it |
 
 These parts are built but not in the game yet: the Joy Train in Sayaji Baug (`loco` and `coach` in `public/models/places`) and the floral clock.
@@ -35,13 +35,14 @@ These parts are built but not in the game yet: the Joy Train in Sayaji Baug (`lo
 - In development, `window.D` in the browser console holds the player, the camera, the map and more. `D.teleport(x, z)` moves you.
 - The game must stay smooth on a laptop with built-in graphics. Use instancing for anything that appears many times.
 - Changing how things look? In the browser console, `S = await import('/tools/shots.js'); await S.take('before')` photographs and times eight fixed views. Do it again as `after` when you are done, then compare with `S.show('before', 'after')`.
+- Landmarks are built from real shapes (`tools/landmarks/kit.py` has walls with openings, columns, domes, balconies, roofs) and share a few materials in `src/world/stone.js`. Never paste a photo on a building. How to build one is written at the top of `tools/landmarks/build.py`.
 - Haze, sunlight glow and street light come from `src/world/air.js`. A material with its own `onBeforeCompile` must call `breathe` from there.
 
 ## Rules for content
 
 - **Funny, never hurtful.** Joke about vehicles, traffic and luck. Never about anyone's religion, caste, body, gender, language or poverty.
 - **No real people.** Do not use real names, voices or faces.
-- **Only free material.** Every photo, sound and model needs a licence that allows sharing. Add it to `CREDITS.md`, and to `src/ui/photos.json`, `refs.json` or `sounds.json`. Google Maps, Street View, film songs and files from other games are not free.
+- **Only free material.** Every photo, sound and model needs a licence that allows sharing. Add it to `CREDITS.md`, and to `src/ui/refs.json` or `sounds.json`. Google Maps, Street View, film songs and files from other games are not free.
 - **Nothing from GTA.** No names, logos, music or files.
 
 By sending a change, you agree to share your code under the MIT licence and your models and textures under CC BY-SA 4.0.

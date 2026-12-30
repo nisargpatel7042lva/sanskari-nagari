@@ -11,6 +11,7 @@ You need a laptop or desktop with a keyboard and mouse. Nothing to install.
 | | |
 | --- | --- |
 | ![Laxmi Vilas Palace](docs/palace.jpg) | ![The garba stage](docs/garba-stage.jpg) |
+| ![Baroda Museum](docs/museum.jpg) | ![The Shiva statue in Sursagar lake](docs/sursagar.jpg) |
 | ![Driving to Mandvi in the evening](docs/mandvi-evening.jpg) | ![Riding a rickshaw to Mandvi at night](docs/night-drive.jpg) |
 
 ## What you can do
@@ -54,7 +55,8 @@ Everyone is welcome, whether you write code or not. If you know Vadodara, you ca
 | `src/ui` | everything on the screen, menus, map |
 | `src/bot.js` | a test driver, used in development only |
 | `tools/build_map.py` | makes `public/data` from the raw map files |
-| `tools/blender` | the scripts that build the models |
+| `tools/landmarks` | the scripts that build the famous buildings and the Sursagar statue |
+| `tools/blender` | the scripts that build cars, stalls, street things and a few older landmarks |
 | `tools/audio` | the script that makes the spoken lines |
 
 ## Licences
