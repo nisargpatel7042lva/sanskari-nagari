@@ -33,6 +33,8 @@ No part of these is in the game:
 | Faculty of Arts | [MSU3.jpg](https://commons.wikimedia.org/wiki/File:MSU3.jpg) | Weirdlywired193 | CC BY-SA 4.0 |
 | Faculty of Arts | [Maharaja Sayajirao University.jpg](https://commons.wikimedia.org/wiki/File:Maharaja_Sayajirao_University.jpg) | Yann | CC BY-SA 3.0 |
 | Faculty of Arts | [Vadodara uni.jpg](https://commons.wikimedia.org/wiki/File:Vadodara_uni.jpg) | Christian Köhler at German Wikipedia | CC BY-SA 3.0 |
+| Faculty of Arts | [Baroda College.jpg](https://commons.wikimedia.org/wiki/File:Baroda_College.jpg) | Unknown author | Public domain |
+| Faculty of Arts | [Architectural beauty in baroda.jpg](https://commons.wikimedia.org/wiki/File:Architectural_beauty_in_baroda.jpg) | Safina dhiman | CC BY-SA 4.0 |
 | Khanderao Market | [Baroda KM.jpg](https://commons.wikimedia.org/wiki/File:Baroda_KM.jpg) | Bracknell | CC BY-SA 3.0 |
 | Red Church | [The Red Church.jpg](https://commons.wikimedia.org/wiki/File:The_Red_Church.jpg) | Sharvarism | CC BY-SA 4.0 |
 | Kashi Vishwanath | [Kashi Vishwanath Temple (Vadodara).jpg](https://commons.wikimedia.org/wiki/File:Kashi_Vishwanath_Temple_%28Vadodara%29.jpg) | Nuv proj | CC BY-SA 4.0 |

@@ -38,6 +38,12 @@ def outline(kind, w, h, lobes=9, n=9):
 def rect(w, d): return [(-w / 2, d / 2), (w / 2, d / 2), (w / 2, -d / 2), (-w / 2, -d / 2)]          # (x, z), going round so that the outside is on the right
 def ngon(n, r, turn=None): t = PI / n if turn is None else turn; return [(math.sin(t + 2 * PI * i / n) * r, math.cos(t + 2 * PI * i / n) * r) for i in range(n)]
 
+MI = dict(join_style='mitre', mitre_limit=2.2)
+def above(p, y): return p.difference(rect2(-999, -999, 999, y))
+@contextlib.contextmanager
+def on(m, o, n):        # stand on a slope: z looks along n
+    n = np.array(n, float); n /= np.linalg.norm(n); u = np.cross((0, 1, 0), n); u /= np.linalg.norm(u); v = np.cross(n, u); M = np.eye(4); M[:3, 0] = u; M[:3, 1] = v; M[:3, 2] = n; M[:3, 3] = o; old = m.T; m.T = old @ M; yield; m.T = old
+
 class Open:
     """An opening in a wall. x is its middle, y its sill, both measured on the wall."""
     def __init__(s, x, y, w, h, kind='round', depth=.45, fill='window', frame=.18, proud=.07, skin='trim', wood='wood', sill=None, bars=(2, 3), pane='glass', hood=None, key=False):
@@ -96,13 +102,19 @@ class Kit:
     def flat(s, poly, z, skin, back=False):        # a flat shape in the wall plane
         for p in polys(poly):
             rings = [np.array(r.coords)[:-1] for r in (p.exterior, *p.interiors)]; v = np.vstack(rings); I = earcut.triangulate_float64(v, np.cumsum([len(r) for r in rings]).astype(np.uint32)).reshape(-1, 3); a = v[I]; c = cross2(a); I = np.where((c > 0)[:, None] ^ back, I, I[:, ::-1]); s.add(np.c_[v, np.full(len(v), z)], I, skin)
-    def skirt(s, poly, z0, z1, skin, inward=False):  # the edge of a shape between z0 (back) and z1 (front)
+    def tiled(s, poly, z, skin, step=1.5):       # the same in small squares, so that soft shadows on a big wall come out smooth
+        a, b, c, d = poly.bounds
+        for x in np.arange(a, c, step):
+            for y in np.arange(b, d, step): s.flat(poly.intersection(rect2(x, y, x + step, y + step)), z, skin)
+    def skirt(s, poly, z0, z1, skin, inward=False, sill=None):  # the edge of a shape between z0 (back) and z1 (front). sill: leave out the flat bottom edge at this height
         for p in polys(poly):
             for q, r in enumerate((p.exterior, *p.interiors)):
                 v = np.array(r.coords)
                 if r.is_ccw ^ (q == 0): v = v[::-1]
                 if inward: v = v[::-1]
-                a, b = v[:-1], v[1:]; n = len(a); P = np.stack([np.c_[a, np.full(n, z1)], np.c_[a, np.full(n, z0)], np.c_[b, np.full(n, z0)], np.c_[b, np.full(n, z1)]], 1).reshape(-1, 3); i = np.arange(n)[:, None] * 4; s.add(P, np.vstack([i + [0, 1, 2], i + [0, 2, 3]]), skin)
+                a, b = v[:-1], v[1:]
+                if sill is not None: k = np.maximum(a[:, 1], b[:, 1]) > sill + 1e-3; a, b = a[k], b[k]
+                n = len(a); P = np.stack([np.c_[a, np.full(n, z1)], np.c_[a, np.full(n, z0)], np.c_[b, np.full(n, z0)], np.c_[b, np.full(n, z1)]], 1).reshape(-1, 3); i = np.arange(n)[:, None] * 4; s.add(P, np.vstack([i + [0, 1, 2], i + [0, 2, 3]]), skin)
     def slab(s, poly, z0, z1, skin, back=False): s.flat(poly, z1, skin); s.skirt(poly, z0, z1, skin); back and s.flat(poly, z0, skin, True)
     # ---- solids
     def box(s, x, y, z, w, h, d, skin, wt=None, dt=None, top=None, bottom=True):         # x, z: the middle; y: the underside
@@ -122,6 +134,9 @@ class Kit:
         a = np.linspace(0, 2 * PI, n + 1); w = 1 + (rib * (np.abs(np.sin(a * ribs / 2)) - .5) if ribs else 0 * a); rw = np.array(rows); r = rw[:, 0:1] * w; X = np.sin(a) * r + x; Z = np.cos(a) * r * squash + z; Y = np.repeat(rw[:, 1:2], n + 1, 1); P = np.stack([X, Y, Z], -1).reshape(-1, 3)
         g = (rib * ribs / 2 * np.cos(a * ribs / 2) * np.sign(np.sin(a * ribs / 2 + 1e-6)) if ribs else 0 * a); na = np.stack([np.sin(a) - g * np.cos(a), np.cos(a) + g * np.sin(a)], 1); N = np.stack([rw[:, 2:3] * na[:, 0], np.repeat(rw[:, 3:4], n + 1, 1), rw[:, 2:3] * na[:, 1]], -1).reshape(-1, 3); U = np.stack([np.repeat((a * max(.3, R * .8))[None], len(rw), 0), np.repeat(rw[:, 4:5], n + 1, 1)], -1).reshape(-1, 2); m = n + 1
         s.add(P, [t for lo, hi in seg for i in range(n) for t in ((lo * m + i, lo * m + i + 1, hi * m + i + 1), (lo * m + i, hi * m + i + 1, hi * m + i))], skin, N, U)
+    def loft(s, path, lev, skin, cap=None):       # one outline taken upwards: lev [(height, scale)...]
+        v = np.array(path, float); n = len(v); P = [(x * k, y, z * k) for y, k in lev for x, z in v]; s.add(P, [t for j in range(len(lev) - 1) for i in range(n) for t in ((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n), (j * n + i, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))], skin)
+        if cap: q = lev[-1]; g = Polygon([(x * q[1], -z * q[1]) for x, z in v]); m = np.array(g.exterior.coords)[:-1]; t = earcut.triangulate_float64(m, np.array([len(m)], np.uint32)).reshape(-1, 3); t = np.where((cross2(m[t]) > 0)[:, None], t, t[:, ::-1]); s.add(np.c_[m[:, 0], np.full(len(m), q[0]), -m[:, 1]], t, cap)
     def tube(s, pts, rad, skin, n=8, step=6, flat=1):       # a smooth hose through points; rad: one number or one per point
         p = np.array(pts, float); r = np.broadcast_to(np.array(rad, float), (len(p),)); q = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]]); C = []; R = []
         for i in range(len(p) - 1):

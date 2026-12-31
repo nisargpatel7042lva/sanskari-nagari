@@ -77,7 +77,6 @@ function path(g, x, y, w, h) { g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y 
 // Plaster, metal and roof tiles (see CREDITS), and a carved zarokha and a wada verandah drawn from our own models (tools/landmarks/parts.py)
 export let parts = null;
 export async function loadParts() { parts = await image('./tex/parts.webp?v=2'); }
-export function tilesTex() { const c = canvas(256), g = c.getContext('2d'); g.filter = 'saturate(1.3) sepia(.35) brightness(1.15)'; g.drawImage(parts, 772, 772, 248, 248, 0, 0, 256, 256); g.filter = 'none'; const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 export function facades(px = 1024) {
   const names = Object.keys(LAY); const data = new Uint8Array(px * px * 4 * names.length); const work = canvas(S * 2), out = canvas(px); const g = work.getContext('2d'), o = out.getContext('2d', { willReadFrequently: true }); const r = rng(11);
   const mask = canvas(S * 2), m = mask.getContext('2d'), mo = canvas(px).getContext('2d', { willReadFrequently: true });

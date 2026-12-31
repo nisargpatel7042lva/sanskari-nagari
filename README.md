@@ -56,7 +56,7 @@ Everyone is welcome, whether you write code or not. If you know Vadodara, you ca
 | `src/bot.js` | a test driver, used in development only |
 | `tools/build_map.py` | makes `public/data` from the raw map files |
 | `tools/landmarks` | the scripts that build the famous buildings and the Sursagar statue |
-| `tools/blender` | the scripts that build cars, stalls, street things and a few older landmarks |
+| `tools/blender` | the scripts that build cars, stalls, street things and the Joy Train |
 | `tools/audio` | the script that makes the spoken lines |
 
 ## Licences
