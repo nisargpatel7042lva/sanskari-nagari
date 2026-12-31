@@ -45,6 +45,8 @@ export class Human {
   }
   action(n) { return (this.actions[n] ??= (() => { const c = clips[this.sex][n].clone(); for (const t of c.tracks) if (/Pelvis\.position$/.test(t.name)) for (let i = 0; i < t.values.length; i++) t.values[i] = i % 3 === 1 ? t.values[i] * this.scale : 0; const a = this.mixer.clipAction(c); if (/dance|cheer|wave|angry/.test(n)) a.setLoop(THREE.LoopPingPong, Infinity); return a; })()); }
   play(n, fade = 0.18, speed = 1) { if (this.now !== n) { const a = this.action(n).reset().setEffectiveWeight(1).play(); if (this.now && fade) a.crossFadeFrom(this.action(this.now), fade, false); else if (this.now) this.action(this.now).stop(); this.now = n; } this.action(n).timeScale = speed; }
+  // Stand straight, as the start of a pose made by hand. The mixer only writes what changed, so the pose is kept here and put back each time
+  stand() { if (this.now !== 'idle_breathe') this.play('idle_breathe', 0); if (!this.rest) { const c = clips[this.sex].idle_breathe; this.rest = []; for (const t of c.tracks) { const [n, w] = t.name.split('.'), b = this.bones[n.replace('Bip01_', '')]; if (b && w === 'quaternion') this.rest.push([b, new THREE.Quaternion().fromArray(t.values)]); else if (b && w === 'position') this.rest.y = t.values[1] * this.scale; } } for (const [b, q] of this.rest) b.quaternion.copy(q); if (this.rest.y !== undefined) this.bones.Pelvis.position.set(0, this.rest.y, 0); }
   update(dt) { this.mixer.update(dt); const p = this.bones.Pelvis.position; p.x = 0; p.z = 0; }
   // Moves a hand to a place given in the space of the root (x left, y up, z forward)
   hand(side, x, y, z, w = 1) {
@@ -53,6 +55,13 @@ export class Human {
     vp.set(side === 'L' ? 0.55 : -0.55, -1, -0.25).transformDirection(this.root.matrixWorld); vp.addScaledVector(vd, -vp.dot(vd)).normalize(); const cos = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), sin = Math.sqrt(1 - cos * cos); const el = new THREE.Vector3().copy(va).addScaledVector(vd, a * cos).addScaledVector(vp, a * sin);
     turnBone(up, Qx.setFromUnitVectors(vb.sub(va).normalize(), el.clone().sub(va).normalize())); fo.getWorldPosition(vb); ha.getWorldPosition(vc); vt.copy(va).addScaledVector(vd, d); turnBone(fo, Qx.setFromUnitVectors(vc.sub(vb).normalize(), vt.sub(vb).normalize()));
   }
+  // The same for an ankle. The foot keeps the angle it had, so it stays flat on the ground
+  foot(side, x, y, z) {
+    const B = this.bones, th = B[side + '_Thigh'], ca = B[side + '_Calf'], fo = B[side + '_Foot']; if (!th || !fo) return; this.root.updateMatrixWorld(true); const flat = fo.getWorldQuaternion(new THREE.Quaternion()); vt.set(x, y, z).applyMatrix4(this.root.matrixWorld); th.getWorldPosition(va); ca.getWorldPosition(vb); fo.getWorldPosition(vc);
+    const a = va.distanceTo(vb), b = vb.distanceTo(vc); vd.subVectors(vt, va); const d = clamp(vd.length(), 0.05, (a + b) * 0.998); vd.normalize(); vp.set(side === 'L' ? 0.14 : -0.14, 0, 1).transformDirection(this.root.matrixWorld); vp.addScaledVector(vd, -vp.dot(vd)).normalize(); const cos = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), knee = new THREE.Vector3().copy(va).addScaledVector(vd, a * cos).addScaledVector(vp, a * Math.sqrt(1 - cos * cos));
+    turnBone(th, Qx.setFromUnitVectors(vb.sub(va).normalize(), knee.sub(va).normalize())); ca.getWorldPosition(vb); fo.getWorldPosition(vc); vt.copy(va).addScaledVector(vd, d); turnBone(ca, Qx.setFromUnitVectors(vc.sub(vb).normalize(), vt.sub(vb).normalize())); fo.quaternion.copy(ca.getWorldQuaternion(q2).invert().multiply(flat)); fo.updateMatrixWorld(true);
+  }
+  twist(a, bone = 'Spine1') { this.root.updateMatrixWorld(true); if (this.bones[bone]) turnBone(this.bones[bone], Qx.setFromAxisAngle(va.set(0, 1, 0), a)); }
   lean(a, bone = 'Spine') { this.root.updateMatrixWorld(true); turnBone(this.bones[bone], Qx.setFromAxisAngle(va.set(1, 0, 0).transformDirection(this.root.matrixWorld), a)); }
   // Far away people have no shadow and very far ones are not drawn
   far(d) { const s = d < 45; if (s !== this.shaded) { this.shaded = s; for (const o of this.skins) o.castShadow = s; } this.body.visible = d < 150; }

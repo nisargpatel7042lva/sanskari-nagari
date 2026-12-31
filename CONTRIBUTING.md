@@ -37,6 +37,7 @@ These parts are built but not in the game yet: the Joy Train in Sayaji Baug (`lo
 - It must run on phones too. Add `?touch=1` to the address to get the touch buttons and the lighter city on a computer. `lite` in `src/device.js` switches heavy things off there, and `src/ui/touch.js` holds the buttons. A hint such as `[F]` becomes the name of the button by itself.
 - The city is built around the player while they move (`stream` in `src/world/city.js`), and landmarks, people and animals arrive after the menu opens. Nothing may depend on all of it being there.
 - Changing how things look? In the browser console, `S = await import('/tools/shots.js'); await S.take('before')` photographs and times eight fixed views. Do it again as `after` when you are done, then compare with `S.show('before', 'after')`.
+- The garba steps are written down once, in `src/game/steps.js`: beats, claps, feet and hands. The music, the crowd, Jigo and the challenge all follow that list, so a new step is one more entry there.
 - Landmarks are built from real shapes (`tools/landmarks/kit.py` has walls with openings, columns, domes, balconies, roofs) and share a few materials in `src/world/stone.js`. Never paste a photo on a building. How to build one is written at the top of `tools/landmarks/build.py`. Then raise `VERSION` in `src/world/places.js`, so that browsers fetch the new file.
 - Haze, sunlight glow and street light come from `src/world/air.js`. A material with its own `onBeforeCompile` must call `breathe` from there.
 

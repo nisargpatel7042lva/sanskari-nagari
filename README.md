@@ -6,7 +6,7 @@
 
 Works on a laptop or desktop with a keyboard and mouse, and on phones and tablets held sideways. Nothing to install.
 
-![The garba ground at night: hundreds of people dance in rings around a golden shrine](docs/garba.jpg)
+![The garba ground at night: hundreds of people dance in circles around the stage](docs/garba.jpg)
 
 | | |
 | --- | --- |
@@ -18,7 +18,7 @@ Works on a laptop or desktop with a keyboard and mouse, and on phones and tablet
 
 - **Drive around the real city.** About 6 × 5.4 km from OpenStreetMap and Overture Maps: 33,800 buildings, the roads, the Vishwamitri and the Atal Flyover.
 - **Visit famous places.** Laxmi Vilas Palace, Mandvi, Nyay Mandir, Sursagar, Kirti Mandir, the Faculty of Arts, Khanderao Market and more.
-- **Dance garba.** From 7 in the evening, 462 people circle the garba ground. Press G and join them.
+- **Dance garba.** Press G anywhere and Jigo dances real steps: be taali, tran taali, hinch and a fourteen-count step. From 7 in the evening, 460 people circle the stage at the garba ground, and every round starts slow and ends fast.
 - **Cause trouble.** Eleven challenges ("kaand"), an RTO checkpoint you can bribe with chai, five-star police, cows, crocodiles and a very useful chappal.
 - **Dare a friend.** Finish a challenge, copy the link, and your friend sees the score to beat.
 

@@ -16,7 +16,7 @@ function letGo() { for (const b of held.keys()) b.up(); thumb = eye = null; stic
 export function startTouch() {
   knob = el('i'); base = el('div', { id: 'stick' }, knob); root = el('div', { id: 'pad', class: 'hide' }, base, ...LIST.map(button)); $('#ui').before(root);
   root.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); const g = current(); if (g) { const r = $('#garba').getBoundingClientRect(); g.press(clamp(((e.clientX - r.left) / r.width) * 4 | 0, 0, 3)); return; } try { root.setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ }
+    e.preventDefault(); const g = current(); if (g) { g.press(clamp((e.clientX / innerWidth) * 4 | 0, 0, 3)); navigator.vibrate?.(8); return; } try { root.setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ }
     if (e.clientX < innerWidth * 0.45 && !thumb) { const m = R + 14; thumb = { id: e.pointerId, x: Math.max(m, e.clientX), y: Math.min(innerHeight - m, e.clientY) }; base.style.left = `${thumb.x}px`; base.style.top = `${thumb.y}px`; root.classList.add('move'); move(e); } else if (!eye) { eye = { id: e.pointerId, x: e.clientX, y: e.clientY }; mouse.held = true; }
   });
   root.addEventListener('pointermove', (e) => { if (thumb?.id === e.pointerId) move(e); else if (eye?.id === e.pointerId) { const k = 2.1 * input.sens * clamp(812 / innerWidth, 0.7, 1.3); mouse.dx += (e.clientX - eye.x) * k; mouse.dy += (e.clientY - eye.y) * k; eye.x = e.clientX; eye.y = e.clientY; } });
