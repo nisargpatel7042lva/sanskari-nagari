@@ -59,6 +59,10 @@ Everyone is welcome, whether you write code or not. If you know Vadodara, you ca
 | `tools/blender` | the scripts that build cars, stalls, street things and the Joy Train |
 | `tools/audio` | the script that makes the spoken lines |
 
+## Visitor count
+
+The live site counts visits with Vercel Web Analytics, which uses no cookies. The names in dare links are removed first. Copies you run yourself count nothing.
+
 ## Licences
 
 The code is [MIT](LICENSE). The map is © OpenStreetMap contributors (ODbL). Models, photographs and recordings have their own licences, all listed in [CREDITS.md](CREDITS.md). Keep that file if you share the game.
