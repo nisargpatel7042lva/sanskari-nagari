@@ -1,13 +1,17 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sanskari Nagari: open-world Vadodara</title>
 <meta name="description" content="Drive, race, dance and cause trouble in the real streets of Vadodara, in your browser.">
 <meta property="og:title" content="Sanskari Nagari: open-world Vadodara">
 <meta property="og:description" content="Drive, dance garba and cause trouble in the real streets of Vadodara, in your browser.">
 <meta property="og:image" content="https://sanskari-nagari.vercel.app/og.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b0f2e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sanskari">
+<link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preload" as="fetch" crossorigin href="/data/map.json"><link rel="preload" as="fetch" crossorigin href="/data/city.bin"><link rel="preload" as="fetch" crossorigin href="/data/ground.png"><link rel="preload" as="fetch" crossorigin href="/models/cars.glb"><link rel="preload" as="fetch" crossorigin href="/models/props.glb"><link rel="preload" as="fetch" crossorigin href="/models/people/moves.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffb81c' d='M16 1 30 15 16 31 2 15z'/%3E%3Cpath stroke='%23e02b2b' stroke-width='3' d='M16 1v30M2 15h28'/%3E%3C/svg%3E">
 </head><body><canvas id="view" tabindex="0" aria-label="The game"></canvas>
 <div id="load"><div><h1>SANSKARI<b>NAGARI</b></h1><div class="bar"><i></i></div><p id="tip">Putting Vadodara together…</p></div></div>
 <div id="ui"></div>
-<div id="small"><b>Aa game laptop mate chhe!</b>Sanskari Nagari needs a keyboard, a mouse and a screen at least 900 pixels wide. Open it on a laptop or desktop.</div>
+<div id="veil"><b>Aavi gaya…</b></div>
+<div id="turn"><div><svg viewBox="0 0 120 120" aria-hidden="true"><g><rect x="38" y="16" width="44" height="88" rx="9"/><path d="M54 24h12"/></g></svg><b>Phone aado karo!</b><p>Turn your phone sideways to play. The city is loading meanwhile.</p><button type="button">Full screen</button></div></div>
 <script type="module" src="/src/main.js"></script></body></html>

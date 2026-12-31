@@ -1,5 +1,5 @@
 // People (Microsoft Rocketbox, MIT) and animals: loading, animation and arm control.
-import { THREE, clamp, rand } from '../core.js';
+import { THREE, clamp, rand } from '../core.js'; import { lite } from '../device.js'; import { fit } from '../net.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -11,10 +11,13 @@ export const HERO = 'Male_Adult_05', COP = 'Police_Male_01';
 export const kinds = {}; export const crowd = []; const clips = { m: {}, f: {} }; export const beasts = {}; const seated = {};
 const REST = { m: 0.8952, f: 0.9233 };
 
-export async function loadPeople(progress, few = false) {
-  const men = few ? MEN.slice(0, 5) : MEN, women = few ? WOMEN.slice(0, 4) : WOMEN; const list = [...men, ...women, COP]; let n = 0; const total = list.length + 9; const tick = (x) => { progress(++n / total); return x; };
-  const [moves, am, af] = await Promise.all([fetch('./models/people/moves.json').then((r) => r.json()), loader.loadAsync('./models/people/anims-male.glb'), loader.loadAsync('./models/people/anims-female.glb'),
-    ...list.map((k) => loader.loadAsync(`./models/people/${k}.${k === HERO ? 'mid' : 'low'}.glb`).then((g) => { prepare(k, g.scene, women.includes(k) ? 'f' : 'm'); tick(); }))]);
+// Enough people to start with. The others walk in later, see morePeople.
+const FIRST = ['Male_Adult_02', 'Business_Male_06', 'Female_Adult_06', 'Female_Adult_02']; const men = lite ? ['Male_Adult_02', 'Male_Adult_08', 'Male_Adult_15', 'Male_Adult_17', 'Business_Male_06'] : MEN, women = lite ? ['Female_Adult_02', 'Female_Adult_06', 'Female_Adult_09', 'Female_Adult_05'] : WOMEN;
+const person = async (k) => prepare(k, (await loader.loadAsync(`./models/people/${k}.${k === HERO ? 'mid' : 'low'}.glb`)).scene, WOMEN.includes(k) ? 'f' : 'm');
+const animal = async (k) => { const [g, map] = await Promise.all([loader.loadAsync(`./models/animals/${k}.glb`), k === 'horse' ? null : new THREE.TextureLoader().loadAsync(`./models/animals/${k}.webp`)]); if (map) { map.colorSpace = THREE.SRGBColorSpace; map.flipY = true; } const mat = map ? new THREE.MeshStandardMaterial({ map, roughness: 0.9 }) : new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.38, metalness: 0.75 }); g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = mat; } }); beasts[k] = g.scene; };
+export async function loadPeople(progress) {
+  let n = 0; const tick = (x) => { progress(++n / (FIRST.length + 7)); return x; };
+  const [moves, am, af] = await Promise.all([fetch('./models/people/moves.json').then((r) => r.json()).then(tick), loader.loadAsync('./models/people/anims-male.glb').then(tick), loader.loadAsync('./models/people/anims-female.glb').then(tick), ...[...FIRST, HERO, COP].map((k) => person(k).then(tick)), ...['cow_brown', 'dog'].map((k) => animal(k).then(tick))]);
   for (const c of am.animations) clips.m[c.name] = c; for (const c of af.animations) clips.f[c.name] = c;
   for (const [k, c] of Object.entries(moves)) {
     const t = Array.from({ length: c.n }, (_, i) => (i / (c.n - 1)) * c.dur); const tr = [];
@@ -22,10 +25,13 @@ export async function loadPeople(progress, few = false) {
     clips[k[0]][k.slice(2)] = new THREE.AnimationClip(k, c.dur, tr);
   }
   for (const [k, c] of Object.entries(clips.m)) clips.f[k] ??= c; for (const [k, c] of Object.entries(clips.f)) clips.m[k] ??= c;
-  crowd.push(...men.filter((m) => m !== HERO), ...women);
-  await Promise.all(['cow_brown', 'cow_black', 'bull', 'dog', 'goat', 'horse'].map(async (k) => { const g = await loader.loadAsync(`./models/animals/${k}.glb`); const map = k === 'horse' ? null : await new THREE.TextureLoader().loadAsync(`./models/animals/${k}.webp`); if (map) { map.colorSpace = THREE.SRGBColorSpace; map.flipY = true; } g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = k === 'horse' ? new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.38, metalness: 0.75 }) : new THREE.MeshStandardMaterial({ map, roughness: 0.9 }); } }); beasts[k] = g.scene; tick(); }));
+  crowd.push(...FIRST);
 }
-function prepare(k, scene, sex) { scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = true; if (o.morphTargetInfluences) o.morphTargetInfluences.fill(0); for (const m of [o.material].flat()) { m.envMapIntensity = 0.7; m.roughness = Math.max(0.6, m.roughness); m.metalness = 0; } if (o.isSkinnedMesh) { o.geometry.computeBoundingSphere(); o.geometry.boundingSphere.radius *= 1.6; } }); kinds[k] = { scene, sex }; }
+// While you play: the rest of the crowd and the animals, one after the other
+export async function morePeople(ready) {
+  for (const k of ['cow_black', 'goat', 'bull', ...[...men, ...women].filter((q) => !kinds[q]), 'horse']) try { const who = /_Adult_|Business/.test(k); await (who ? person(k) : animal(k)); await ready(who ? kinds[k].scene : beasts[k]); if (who) crowd.push(k); } catch (e) { console.error(`${k} did not come`, e); }
+}
+function prepare(k, scene, sex) { scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = true; if (o.morphTargetInfluences) o.morphTargetInfluences.fill(0); for (const m of [o.material].flat()) { m.envMapIntensity = 0.7; m.roughness = Math.max(0.6, m.roughness); m.metalness = 0; for (const n of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (lite && m[n]?.image) m[n].image = fit(m[n].image, k === HERO && n === 'map' ? 1024 : 512); } if (o.isSkinnedMesh) { o.geometry.computeBoundingSphere(); o.geometry.boundingSphere.radius *= 1.6; } }); kinds[k] = { scene, sex }; }
 
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), vt = new THREE.Vector3(), vd = new THREE.Vector3(), vp = new THREE.Vector3();
 // Turns a bone by a rotation given in world directions
@@ -34,7 +40,7 @@ const Qx = new THREE.Quaternion();
 
 export class Human {
   constructor(kind) {
-    this.kind = kind; const k = kinds[kind]; this.sex = k.sex; this.root = new THREE.Group(); this.body = clone(k.scene); this.root.add(this.body); this.bones = {}; this.skins = []; this.body.traverse((o) => { if (o.isBone) this.bones[o.name.replace('Bip01_', '')] = o; if (o.isBone && !o.parent.isBone) o.visible = false; if (o.isSkinnedMesh) { o.bindMode = 'attached'; this.skins.push(o); } });
+    if (!kinds[kind]) kind = crowd[0]; this.kind = kind; const k = kinds[kind]; this.sex = k.sex; this.root = new THREE.Group(); this.body = clone(k.scene); this.root.add(this.body); this.bones = {}; this.skins = []; this.body.traverse((o) => { if (o.isBone) this.bones[o.name.replace('Bip01_', '')] = o; if (o.isBone && !o.parent.isBone) o.visible = false; if (o.isSkinnedMesh) { o.bindMode = 'attached'; this.skins.push(o); } });
     this.mixer = new THREE.AnimationMixer(this.body); this.scale = this.bones.Pelvis.position.length() / REST[this.sex] || 1; this.actions = {}; this.reach = { L: 0, R: 0 }; this.goal = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.play('idle_breathe', 0);
   }
   action(n) { return (this.actions[n] ??= (() => { const c = clips[this.sex][n].clone(); for (const t of c.tracks) if (/Pelvis\.position$/.test(t.name)) for (let i = 0; i < t.values.length; i++) t.values[i] = i % 3 === 1 ? t.values[i] * this.scale : 0; const a = this.mixer.clipAction(c); if (/dance|cheer|wave|angry/.test(n)) a.setLoop(THREE.LoopPingPong, Infinity); return a; })()); }
@@ -66,6 +72,6 @@ export function sitter(kind, pose) {
 
 // ---- Animals walk by swinging their legs
 export class Beast {
-  constructor(kind) { this.kind = kind; this.root = new THREE.Group(); this.body = clone(beasts[kind]); this.root.add(this.body); this.body.traverse((o) => { if (o.isBone && !o.parent.isBone) o.visible = false; }); this.legs = []; const find = (re) => { let b = null; this.body.traverse((o) => { if (o.isBone && re.test(o.name)) b ??= o; }); return b; }; for (const [re, ph, k] of [[/_L_Thigh$/, 0, 1], [/_R_Thigh$/, Math.PI, 1], [/_L_UpperArm$/, Math.PI * 1.1, 1], [/_R_UpperArm$/, 0.1, 1], [/_L_Calf$/, 0.9, 0.6], [/_R_Calf$/, Math.PI + 0.9, 0.6], [/_L_Forearm$/, Math.PI * 1.1 + 0.9, -0.5], [/_R_Forearm$/, 1, -0.5]]) { const b = find(re); if (b) this.legs.push({ b, rest: b.quaternion.clone(), ph, k }); } this.neck = find(/_Neck$/); if (this.neck) this.neckRest = this.neck.quaternion.clone(); this.tail = find(/_Tail1$/); if (this.tail) this.tailRest = this.tail.quaternion.clone(); this.t = rand(9); this.swing = 0; }
+  constructor(kind) { this.kind = kind; this.root = new THREE.Group(); this.body = clone(beasts[kind] ?? beasts[kind === 'goat' ? 'dog' : 'cow_brown']); this.root.add(this.body); this.body.traverse((o) => { if (o.isBone && !o.parent.isBone) o.visible = false; }); this.legs = []; const find = (re) => { let b = null; this.body.traverse((o) => { if (o.isBone && re.test(o.name)) b ??= o; }); return b; }; for (const [re, ph, k] of [[/_L_Thigh$/, 0, 1], [/_R_Thigh$/, Math.PI, 1], [/_L_UpperArm$/, Math.PI * 1.1, 1], [/_R_UpperArm$/, 0.1, 1], [/_L_Calf$/, 0.9, 0.6], [/_R_Calf$/, Math.PI + 0.9, 0.6], [/_L_Forearm$/, Math.PI * 1.1 + 0.9, -0.5], [/_R_Forearm$/, 1, -0.5]]) { const b = find(re); if (b) this.legs.push({ b, rest: b.quaternion.clone(), ph, k }); } this.neck = find(/_Neck$/); if (this.neck) this.neckRest = this.neck.quaternion.clone(); this.tail = find(/_Tail1$/); if (this.tail) this.tailRest = this.tail.quaternion.clone(); this.t = rand(9); this.swing = 0; }
   update(dt, speed, gait = 3.2) { this.t += dt; this.swing += (clamp(speed / 1.2) - this.swing) * Math.min(1, dt * 4); this.step = (this.step ?? 0) + dt * Math.max(speed * gait, 0); const ax = va.set(1, 0, 0).transformDirection(this.root.matrixWorld); for (const l of this.legs) { l.b.quaternion.copy(l.rest); if (this.swing > 0.02) turnBone(l.b, Qx.setFromAxisAngle(ax, Math.sin(this.step + l.ph) * 0.5 * l.k * this.swing * Math.min(1.5, 0.7 + speed * 0.12))); } if (this.neck) { this.neck.quaternion.copy(this.neckRest); turnBone(this.neck, Qx.setFromAxisAngle(ax, Math.sin(this.t * 0.7) * 0.09 + (this.nod ?? 0))); } if (this.tail) { this.tail.quaternion.copy(this.tailRest); turnBone(this.tail, Qx.setFromAxisAngle(vb.set(0, 0, 1).transformDirection(this.root.matrixWorld), Math.sin(this.t * 2.1) * 0.35)); } }
 }

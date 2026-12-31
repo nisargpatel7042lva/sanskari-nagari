@@ -43,6 +43,9 @@ export class Geo {
     if (facade) g.setAttribute('fac', new THREE.BufferAttribute(new Uint8Array(this.f), 4)); g.setIndex(this.count > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.i), 1) : new THREE.BufferAttribute(new Uint16Array(this.i), 1)); g.computeBoundingSphere(); return g;
   }
 }
+// Looks like a Geo, but forgets everything: for going through the streets without drawing them
+export class Blank { constructor() { this.blank = true; this.col = [200, 200, 200]; this.fac = [0, 0, 0, 0]; this.count = 0; this.i = { push() {}, length: 0 }; } }
+for (const k of ['color', 'quad', 'box', 'cyl', 'lathe', 'rod', 'tri', 'add']) Blank.prototype[k] = function () { return this; }; Blank.prototype.v = () => 0;
 const UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
 const LIN = new Uint8Array(256).map((_, i) => { const x = i / 255; return Math.round((x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4) * 255); });
 function srgb(c) { const o = new Uint8Array(c.length); for (let i = 0; i < c.length; i++) o[i] = LIN[Math.max(0, Math.min(255, c[i] | 0))]; return o; }

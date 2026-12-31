@@ -1,7 +1,7 @@
 // What the landmarks are made of. Their files hold only shapes, colours and how much daylight reaches each corner; the brick, stone and tile pictures are shared by all of them.
-import { THREE } from '../core.js'; import { U } from './city.js'; import { breathe } from './air.js';
+import { THREE } from '../core.js'; import { U } from './city.js'; import { breathe } from './air.js'; import { lite } from '../device.js'; import { fit } from '../net.js';
 const KINDS = { brick: [.93, 1.1, 1.15, 1], ybrick: [.9, .9, 1.25, .8, 'brick'], stone: [.86, .9, 1.4, 1], smooth: [.88, .7, 1.45, .5], carved: [.86, 1.2, 1.6, .7], tiles: [.9, 1.1, 1.3, 1], glass: [.12, 0, 1], metal: [.32, 0, 1] };   // roughness, how deep the relief is, brightness, how much weather it shows, whose relief
-const tex = {}, load = new THREE.TextureLoader(); const pic = (n, srgb) => tex[n] ??= (() => { const t = load.load(`./tex/b_${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.repeat.setScalar(1 / 256); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const tex = {}, load = new THREE.TextureLoader(); const pic = (n, srgb) => tex[n] ??= (() => { const t = load.load(`./tex/b_${n}.webp`, (q) => { q.image = fit(q.image, 512); q.needsUpdate = true; }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.repeat.setScalar(1 / 256); t.anisotropy = lite ? 2 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const made = {};
 export function material(kind, power) {
   return made[kind + power] ??= (() => {

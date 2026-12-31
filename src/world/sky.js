@@ -1,5 +1,5 @@
 // Sky, sun, clouds, stars, light and weather for every hour of the day.
-import { THREE, G, clamp, damp, lerp, smooth } from '../core.js';
+import { lite } from '../device.js'; import { THREE, G, clamp, damp, lerp, smooth } from '../core.js';
 import { U } from './city.js'; import { air } from './air.js';
 
 const K = [ // hour, top, middle, horizon, sun light colour, sun strength, sky light, fog
@@ -50,7 +50,7 @@ export function updateSky(dt, focus, haze = 1, size = 120) {
   // The shadow box follows the player in whole texels, so that edges do not swim
   const c = sun.shadow.camera; if (c.right !== size) { c.left = -size; c.right = size; c.top = size; c.bottom = -size; c.near = 1; c.far = 700; c.updateProjectionMatrix(); }
   const tx = (size * 2) / sun.shadow.mapSize.x; right.set(sky.sunDir.z, 0, -sky.sunDir.x).normalize(); up2.crossVectors(sky.sunDir, right); const p = focus.dot(right), q = focus.dot(up2); tmp.copy(focus).addScaledVector(right, Math.round(p / tx) * tx - p).addScaledVector(up2, Math.round(q / tx) * tx - q); sun.target.position.copy(tmp); sun.position.copy(tmp).addScaledVector(sky.sunDir, 320); sun.target.updateMatrixWorld();
-  envAge += dt; if (sky.fresh || Math.abs(h - lastHour) > 0.6 || envAge > 6 && (Math.abs(h - lastHour) > 0.12 || Math.abs((sky.envRain ?? 0) - w) > 0.15)) { envAge = 0; sky.fresh = false; lastHour = h; sky.envRain = w; const old = envRT; envRT = pm.fromScene(envScene, 0, 1, 50); scene.environment = envRT.texture; old?.dispose(); }
+  envAge += dt; if (sky.fresh || Math.abs(h - lastHour) > (lite ? 1 : 0.6) || envAge > 6 && (Math.abs(h - lastHour) > (lite ? 0.45 : 0.12) || Math.abs((sky.envRain ?? 0) - w) > 0.15)) { envAge = 0; sky.fresh = false; lastHour = h; sky.envRain = w; const old = envRT; envRT = pm.fromScene(envScene, 0, 1, 50); scene.environment = envRT.texture; old?.dispose(); }
   scene.environmentIntensity = lerp(0.95, 0.85, G.night);
 }
 

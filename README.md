@@ -4,7 +4,7 @@
 
 ### [Play it now](https://sanskari-nagari.vercel.app)
 
-You need a laptop or desktop with a keyboard and mouse. Nothing to install.
+Works on a laptop or desktop with a keyboard and mouse, and on phones and tablets held sideways. Nothing to install.
 
 ![The garba ground at night: hundreds of people dance in rings around a golden shrine](docs/garba.jpg)
 

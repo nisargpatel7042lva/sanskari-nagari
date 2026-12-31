@@ -1,8 +1,7 @@
 // The famous buildings, set on their real spots. They are modelled in tools/landmarks and get their materials from stone.js.
-import { THREE } from '../core.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { map } from './map.js';
-import { material } from './stone.js';
+import { material } from './stone.js'; import { lite } from '../device.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 // x, z: where the middle of the model stands. turn: how the front is turned (0 = the front looks south, +z). flood: how strong the lamps are at night.
@@ -20,22 +19,32 @@ export const PLACES = [
   { file: 'kashi', x: 747, z: 2028, turn: -1.37, flood: 0.45 },
   { file: 'bus', x: -599, z: -884, turn: 0.19, flood: 0.25, scale: 0.9 },
 ];
-const VERSION = 3;      // raise this when a landmark changes: browsers keep the files for a day
-export async function loadPlaces(scene, progress = () => {}) {
-  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); let n = 0;
-  await Promise.all(PLACES.map(async (p) => {
-    const [g, solid] = await Promise.all([loader.loadAsync(`./models/places/${p.file}.glb?v=${VERSION}`), fetch(`./models/places/${p.file}.solid.json?v=${VERSION}`).then((r) => r.json())]);
-    const o = p.model = g.scene; o.position.set(p.x, p.y ?? 0, p.z); o.rotation.y = p.turn; o.scale.setScalar(p.scale ?? 1);
-    p.small = o.getObjectByName('small'); p.small?.traverse((m) => { m.userData.small = true; });
-    o.traverse((m) => { if (!m.isMesh) return; m.castShadow = !m.userData.small; m.receiveShadow = true; m.material = material(m.material.name, p.flood); }); scene.add(o); progress(++n / PLACES.length);
-    const s = Math.sin(p.turn), c = Math.cos(p.turn), k = p.scale ?? 1;
-    for (const [x0, z0, x1, z1, top, y0 = -5] of solid) { const q = []; for (const [a, b] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) q.push(p.x + (a * c + b * s) * k, p.z + (-a * s + b * c) * k); const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; const b = { p: q, top: top * k, y0, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; map.solids.add(...b.box, b); }
-  }));
+const VERSION = 4;      // raise this when a landmark changes: browsers keep the files for a day
+const NOTHING = new Float32Array(0), FREE = function () { this.array = NOTHING; }; const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); try { MeshoptDecoder.useWorkers(lite ? 1 : 2); } catch { /* then it unpacks on the page itself */ } let world, show, busy = 0;
+// First only what is solid, for all of them
+export async function loadPlaces(scene, prepare) {
+  world = scene; show = prepare; const all = await (await fetch(`./models/places/all.json?v=${VERSION}`)).json();
+  for (const p of PLACES) {
+    const s = Math.sin(p.turn), c = Math.cos(p.turn), k = p.scale ?? 1; const put = ([x0, z0, x1, z1]) => { const q = []; for (const [a, b] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) q.push(p.x + (a * c + b * s) * k, p.z + (-a * s + b * c) * k); const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; return [q, [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]]; };
+    p.box = put(all[p.file].box)[1]; for (const r of all[p.file].solid) { const [q, box] = put(r); map.solids.add(...box, { p: q, top: r[4] * k, y0: r[5] ?? -5, box }); }
+  }
 }
-// Balusters, struts and glazing bars are only drawn when you are near enough to see them
-export function updatePlaces(cam) { for (const p of PLACES) if (p.small) p.small.visible = Math.hypot(cam.x - p.x, cam.y, cam.z - p.z) < 210; }
+// The buildings themselves arrive one by one, the nearest first. A phone only keeps those near you.
+async function fetchPlace(p) {
+  p.state = 'coming'; busy++; try {
+    const o = (await loader.loadAsync(`./models/places/${p.file}.glb?v=${VERSION}`)).scene; o.position.set(p.x, p.y ?? 0, p.z); o.rotation.y = p.turn; o.scale.setScalar(p.scale ?? 1); p.small = o.getObjectByName('small'); p.small?.traverse((m) => { m.userData.small = true; });
+    o.traverse((m) => { if (!m.isMesh) return; m.castShadow = !m.userData.small; m.receiveShadow = true; m.material = material(m.material.name, p.flood); for (const a of [...Object.values(m.geometry.attributes), m.geometry.index]) (a.isInterleavedBufferAttribute ? a.data : a)?.onUpload(FREE); }); await show(o); o.updateMatrixWorld(true); o.traverse((m) => { m.matrixAutoUpdate = false; }); p.model = o; world.add(o); p.state = 'here';
+  } catch (e) { console.error(`No landmark ${p.file}`, e); p.state = null; p.wait = performance.now() + 15000; } finally { busy--; }
+}
+const drop = (p) => { p.model.removeFromParent(); p.model.traverse((m) => m.geometry?.dispose()); p.model = p.small = p.state = null; };
+export function forgetPlaces() { for (const p of PLACES) if (p.model) drop(p); }
+export const placeReady = (x, z, r = 450) => PLACES.every((p) => p.state === 'here' || p.wait || Math.hypot(x - p.x, z - p.z) > r);
+export function updatePlaces(cam, also, rest) {
+  let next = null, nd = !rest ? (lite ? 150 : 450) : lite ? 1100 : 1e9; for (const p of PLACES) { const d = Math.hypot(cam.x - p.x, cam.z - p.z), e = also ? Math.min(d, Math.hypot(also[0] - p.x, also[1] - p.z)) : d; if (p.small) p.small.visible = Math.hypot(d, cam.y) < (lite ? 110 : 210); if (p.model) { if (lite && e > 1700) drop(p); else p.model.visible = d < (lite ? 1000 : 2600); } else if (!p.state && !(p.wait > performance.now()) && e < nd) { nd = e; next = p; } }
+  if (next && (busy < 1 || (busy < 3 && nd < 500))) fetchPlace(next);
+}
 // Is this spot under a famous building or a railway platform? (No weeds there.)
 let boxes; export function near(x, z) {
-  boxes ??= [...PLACES.filter((p) => p.model).map((p) => { const b = new THREE.Box3().setFromObject(p.model); return [b.min.x - 2, b.min.z - 2, b.max.x + 2, b.max.z + 2]; }), ...map.platforms.map((p) => { let b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 2) b = [Math.min(b[0], p[i]), Math.min(b[1], p[i + 1]), Math.max(b[2], p[i]), Math.max(b[3], p[i + 1])]; return b; })];
+  boxes ??= [...PLACES.map(({ box: b }) => [b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2]), ...map.platforms.map((p) => { let b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 2) b = [Math.min(b[0], p[i]), Math.min(b[1], p[i + 1]), Math.max(b[2], p[i]), Math.max(b[3], p[i + 1])]; return b; })];
   return boxes.some((b) => x > b[0] && z > b[1] && x < b[2] && z < b[3]);
 }

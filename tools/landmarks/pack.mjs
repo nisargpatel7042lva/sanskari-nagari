@@ -1,5 +1,5 @@
 // Packs the raw landmark models into small files (texture positions are stored as whole numbers, 256 to one picture): node tools/landmarks/pack.mjs museum tower ...
-import fs from 'fs'; import { MeshoptEncoder } from 'meshoptimizer';
+import fs from 'fs'; import { index } from './index.mjs'; import { MeshoptEncoder } from 'meshoptimizer';
 const RAW = process.env.RAW ?? '.landmarks'; await MeshoptEncoder.ready;
 for (const name of process.argv.slice(2)) {
   const b = fs.readFileSync(`${RAW}/${name}.glb`), jl = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + jl)), bin = b.subarray(28 + jl), out = [], views = [], acc = []; let at = 0, raw = 0, tris = 0;
@@ -19,3 +19,4 @@ for (const name of process.argv.slice(2)) {
   let s = Buffer.from(JSON.stringify(js)); s = Buffer.concat([s, Buffer.alloc((4 - s.length % 4) % 4, 32)]); const h = Buffer.alloc(20); h.write('glTF', 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(28 + s.length + at, 8); h.writeUInt32LE(s.length, 12); h.write('JSON', 16); const h2 = Buffer.alloc(8); h2.writeUInt32LE(at, 0); h2.write('BIN\0', 4);
   fs.writeFileSync(`public/models/places/${name}.glb`, Buffer.concat([h, s, h2, ...out])); fs.copyFileSync(`${RAW}/${name}.solid.json`, `public/models/places/${name}.solid.json`); console.log(name, tris, 'triangles,', Math.round((28 + s.length + at) / 1024), 'KB');
 }
+index();

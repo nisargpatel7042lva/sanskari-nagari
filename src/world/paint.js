@@ -1,5 +1,5 @@
 // Everything painted by code: building fronts, shop signs, hoardings, leaves.
-import { image } from '../net.js'; import { THREE, rng } from '../core.js';
+import { fit, image } from '../net.js'; import { THREE, rng } from '../core.js';
 
 const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const FONT = '"Baloo Bhai 2", "Nirmala UI", sans-serif';
@@ -123,7 +123,7 @@ export function hoardings() {
   });
   return tex(c);
 }
-export function tex(c, srgb = true) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+export function tex(c, srgb = true) { const t = new THREE.CanvasTexture(fit(c, 1024)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
 // ---- Leaves, painted as clumps on a clear card. Three kinds side by side: broad, feathery, palm.
 export function leaves() {

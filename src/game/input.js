@@ -1,5 +1,5 @@
-import { clamp, emit } from '../core.js';
-export const keys = new Set(); export const mouse = { dx: 0, dy: 0, down: false, locked: false }; export const input = { on: true, sens: 1 };
+import { clamp, emit } from '../core.js'; import { touch } from '../device.js';
+export const keys = new Set(); export const mouse = { dx: 0, dy: 0, down: false, locked: false }; export const input = { on: true, sens: 1 }; export const stick = { x: 0, y: 0, run: false };     // the stick on the glass, see ui/touch.js
 const eat = new Set(['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyF', 'Slash', 'Quote', 'F1']);
 export function startInput(canvas) {
   addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.ctrlKey || e.metaKey) return; if (eat.has(e.code)) e.preventDefault(); if (e.repeat) return; keys.add(e.code); emit('key', e.code); });
@@ -8,10 +8,10 @@ export function startInput(canvas) {
   addEventListener('mousemove', (e) => { if (!mouse.locked) return; mouse.dx += clamp(e.movementX, -150, 150) * input.sens; mouse.dy += clamp(e.movementY, -150, 150) * input.sens; });
   document.addEventListener('pointerlockchange', () => { const was = mouse.locked; mouse.locked = document.pointerLockElement === canvas; if (was && !mouse.locked) emit('unlocked'); });
 }
-export function lock(canvas) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* the browser said no; the arrow keys still turn the camera */ } }
+export function lock(canvas) { if (touch) return; try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* the browser said no; the arrow keys still turn the camera */ } }
 export const unlock = () => document.exitPointerLock?.();
 const any = (...k) => k.some((c) => keys.has(c));
-export const axis = { get x() { return (any('KeyD') ? 1 : 0) - (any('KeyA') ? 1 : 0) || pad(0); }, get y() { return (any('KeyW') ? 1 : 0) - (any('KeyS') ? 1 : 0) || -pad(1); }, get run() { return any('ShiftLeft', 'ShiftRight') || padB(0); }, get hand() { return any('Space') || padB(1); }, get gas() { return padB(7, true); }, get back() { return padB(6, true); } };
+export const axis = { get x() { return (any('KeyD') ? 1 : 0) - (any('KeyA') ? 1 : 0) || stick.x || pad(0); }, get y() { return (any('KeyW') ? 1 : 0) - (any('KeyS') ? 1 : 0) || stick.y || -pad(1); }, get run() { return any('ShiftLeft', 'ShiftRight') || stick.run || padB(0); }, get hand() { return any('Space') || padB(1); }, get gas() { return padB(7, true); }, get back() { return padB(6, true); } };
 const padNow = () => navigator.getGamepads?.()?.find((p) => p?.connected && p.mapping === 'standard'); const pad = (i) => { const v = padNow()?.axes[i] ?? 0; return Math.abs(v) > 0.16 ? v : 0; }; const padB = (i, val) => { const b = padNow()?.buttons[i]; return val ? b?.value ?? 0 : Boolean(b?.pressed); };
 const PADKEY = { 3: 'KeyF', 2: 'Mouse0', 0: 'Space', 10: 'KeyH', 8: 'KeyM', 9: 'Escape', 14: 'KeyR', 15: 'KeyE', 5: 'KeyQ' }; const held = {};
 export function pollPad(dt) { const p = padNow(); if (!p) return; mouse.dx += pad(2) * 900 * dt; mouse.dy += pad(3) * 600 * dt; for (const [i, k] of Object.entries(PADKEY)) { const d = p.buttons[i]?.pressed; if (d && !held[i]) emit('key', k); if (!d && held[i]) emit('keyup', k); held[i] = d; } }
