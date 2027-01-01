@@ -2,16 +2,16 @@
 import { THREE, G, clamp, damp, emit, lerp, pick, wrap } from '../core.js';
 import { groundAt, map, onSeg, pushOut, terrain, under } from '../world/map.js';
 import { knockLamp } from '../world/city.js';
-import { TYPES, bodyMat, bodyOf, putWheels } from './models.js';
+import { TYPES, bodyMat, bodyOf, detail, looksOf, putWheels } from './models.js';
 import { sitter } from './people.js';
 
 export const vehicles = []; let scene; export const setScene = (s) => { scene = s; }; let ids = 1;
 const e1 = new THREE.Euler(0, 0, 0, 'YXZ');
 
 export class Vehicle {
-  constructor(type, x, z, yaw = 0, { col, y } = {}) {
+  constructor(type, x, z, yaw = 0, { col, y, look } = {}) {
     this.id = ids++; this.type = type; const t = this.t = TYPES[type]; this.x = x; this.z = z; this.y = y ?? groundAt(x, z, 50); this.yaw = yaw; this.vx = this.vz = this.vy = 0; this.spinRate = 0; this.steer = 0; this.wheelTurn = 0; this.spin = 0; this.hp = t.hp; this.pitch = this.roll = 0; this.leanV = 0; this.air = 0; this.riders = []; this.mode = 'free'; this.speed = 0; this.slip = 0; this.driver = null; this.loose = 0; this.age = 0; this.rGround = this.y;
-    this.root = new THREE.Group(); this.body = new THREE.Group(); this.mesh = new THREE.Mesh(bodyOf(type, col ?? pick(t.cols)), bodyMat); this.mesh.castShadow = this.mesh.receiveShadow = true; this.body.add(this.mesh); this.root.add(this.body); scene.add(this.root); this.n = Math.max(1, Math.round(t.len / t.wid)); this.R = t.wid / 2; vehicles.push(this); this.place();
+    this.root = new THREE.Group(); this.body = new THREE.Group(); this.look = look ?? pick(looksOf(type)); this.shape = bodyOf(type, col ?? pick(t.cols), this.look); this.mesh = new THREE.Mesh(detail(this.shape, 40), bodyMat); this.mesh.castShadow = this.mesh.receiveShadow = true; this.body.add(this.mesh); this.root.add(this.body); scene.add(this.root); this.n = Math.max(1, Math.round(t.len / t.wid)); this.R = t.wid / 2; vehicles.push(this); this.place();
   }
   sit(kind, seat = 0) { const s = this.t.seats[seat]; const p = sitter(kind, s[3]); p.userData.kind = kind; p.position.set(s[0], s[1], s[2]); p.userData.seat = seat; this.body.add(p); this.riders.push(p); return p; }
   empty() { for (const r of this.riders) r.removeFromParent(); this.riders = []; }

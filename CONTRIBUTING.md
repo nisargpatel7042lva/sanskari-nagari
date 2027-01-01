@@ -41,6 +41,9 @@ These parts are built but not in the game yet: the Joy Train in Sayaji Baug (`lo
 - Landmarks are built from real shapes (`tools/landmarks/kit.py` has walls with openings, columns, domes, balconies, roofs) and share a few materials in `src/world/stone.js`. Never paste a photo on a building. How to build one is written at the top of `tools/landmarks/build.py`. Then raise `VERSION` in `src/world/places.js`, so that browsers fetch the new file.
 - Haze, sunlight glow and street light come from `src/world/air.js`. A material with its own `onBeforeCompile` must call `breathe` from there.
 
+- Vehicles: what each one can do, its size and its looks are in `TYPES` in `src/actors/models.js`. The ready-made bodies are prepared by the scripts in `tools/blender/vehicles` (its README says how to add one). Detail 0 is only loaded on computers.
+- Street dogs, cows and people on the footpath live in `src/game/life.js`.
+
 ## Rules for content
 
 - **Funny, never hurtful.** Joke about vehicles, traffic and luck. Never about anyone's religion, caste, body, gender, language or poverty.

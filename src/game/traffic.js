@@ -3,7 +3,7 @@ import { THREE, G, clamp, d2, damp, emit, on, pick, rand, wrap } from '../core.j
 import { TILE, along, groundAt, map, nearestRoad, pushOut, terrain } from '../world/map.js';
 import { spots } from '../world/city.js';
 import { Vehicle, vehicles } from '../actors/vehicles.js';
-import { putWheels } from '../actors/models.js';
+import { detail, putWheels } from '../actors/models.js';
 import { crowd } from '../actors/people.js';
 import { cam, hurt, leave, player } from './player.js';
 import { fx } from './fx.js';
@@ -65,7 +65,7 @@ const burnt = new THREE.MeshStandardMaterial({ color: 0x17130f, roughness: 1 });
 export function updateTraffic(dt) {
   populate(dt); const px = player.x, pz = player.z;
   for (const v of [...vehicles]) {
-    if (v.gone) continue; const d = d2(v.x, v.z, px, pz); v.root.visible = d < 330; v.near = d < 130; v.age += dt;
+    if (v.gone) continue; const d = d2(v.x, v.z, px, pz); v.root.visible = d < 330; v.near = d < 130; if (v.root.visible) { const g = detail(v.shape, d); if (v.mesh.geometry !== g) v.mesh.geometry = g; } v.age += dt;
     if (v.hp <= 0 && !v.boomed) { v.fuse -= dt; if (v.near && Math.random() < dt * 14) (v.fuse < 2.6 ? fx.fire : fx.smoke).call(fx, v.x + v.fx * v.t.len * 0.32, v.y + v.t.h * 0.6, v.z + v.fz * v.t.len * 0.32, 0.12); if (v.fuse <= 0) explode(v); } else if (v.hp < v.t.hp * 0.35 && !v.boomed && v.near && Math.random() < dt * 5) fx.smoke(v.x + v.fx * v.t.len * 0.34, v.y + v.t.h * 0.6, v.z + v.fz * v.t.len * 0.34, 0.5); if (v.boomed) { v.wreck += dt; if (v.wreck < 14 && v.near && Math.random() < dt * 8) fx.smoke(v.x, v.y + 1, v.z, 0.06); }
     if (v.mode === 'player' || v.mode === 'police' || v.mode === 'scripted') { v.place(dt); continue; }
     if (v.mode === 'traffic') { if (v.hp <= 0) v.mode = 'shoved'; else { think(v, dt); if (!v.gone) v.place(dt); continue; } }

@@ -5,10 +5,11 @@ import { HERO, Human } from '../actors/people.js';
 import { Vehicle, vehicles } from '../actors/vehicles.js';
 import { axis, keys, mouse } from './input.js';
 import { fling, fx, skidMark } from './fx.js';
+import { makeChappal } from '../actors/chappal.js';
 
 export const player = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, health: 100, stamina: 100, car: null, down: 0, air: 0, frozen: false, name: 'Jigo', speed: 0 };
 export const cam = { yaw: 0, pitch: 0.16, dist: 5, idle: 9, shake: 0, mode: 0, fov: 62, override: null }; let camera, scene; const eye = new THREE.Vector3(), look = new THREE.Vector3(), tv = new THREE.Vector3();
-export function makePlayer(s, c, x, z, yaw) { scene = s; camera = c; const h = player.human = new Human(HERO); s.add(h.root); teleport(x, z, yaw); const g = new THREE.SphereGeometry(0.09, 8, 6).scale(1.5, 0.28, 3); player.chappal = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x1d55b8, roughness: 0.8 })); }
+export function makePlayer(s, c, x, z, yaw) { scene = s; camera = c; const h = player.human = new Human(HERO); s.add(h.root); teleport(x, z, yaw); player.chappal = makeChappal(); player.chappal.scale.setScalar(1.35); }
 export function teleport(x, z, yaw = 0, y = 50) { if (player.car) leave(true); Object.assign(player, { x, z, yaw, y: groundAt(x, z, y), vx: 0, vz: 0, vy: 0, down: 0, air: 0, swim: 0 }); cam.yaw = yaw; cam.pitch = 0.14; cam.snap = true; }
 
 // ---- vehicles
@@ -29,7 +30,7 @@ export function hurt(n, why) { if (player.frozen || G.state !== 'play' || player
 let punch = 0, throwing = 0; export const thrown = [];
 export function strike() { if (player.car || player.down > 0 || punch > 0 || player.carry) return; punch = 0.42; player.side = player.side === 'R' ? 'L' : 'R'; const fx1 = Math.sin(player.yaw), fz = Math.cos(player.yaw); setTimeout(() => emit('punch', player.x + fx1 * 0.9, player.z + fz * 0.9), 120); }
 export function toss() {
-  if (throwing > 0 || player.down > 0 || player.carry) return; throwing = 0.6; const m = player.chappal.clone(); const a = cam.yaw; const from = player.car ? 1.5 : 1.55; m.position.set(player.x + Math.sin(a) * 0.6, player.y + from, player.z + Math.cos(a) * 0.6); scene.add(m); const sp = 21; const up = clamp(0.2 - (cam.pitch - 0.14) * 1.1, -0.35, 0.8); const v = new THREE.Vector3(Math.sin(a) * sp * Math.cos(up) + (player.car?.vx ?? 0), Math.sin(up) * sp, Math.cos(a) * sp * Math.cos(up) + (player.car?.vz ?? 0)); if (!player.car) player.yaw = a; const t = { mesh: m, v, live: true }; thrown.push(t); fling(m, v, new THREE.Vector3(2, 24, 0), 4); emit('tossed');
+  if (throwing > 0 || player.down > 0 || player.carry) return; throwing = 0.6; const m = player.chappal.clone(); const a = cam.yaw; const from = player.car ? 1.5 : 1.55; m.position.set(player.x + Math.sin(a) * 0.6, player.y + from, player.z + Math.cos(a) * 0.6); scene.add(m); const sp = 21; const up = clamp(0.2 - (cam.pitch - 0.14) * 1.1, -0.35, 0.8); const v = new THREE.Vector3(Math.sin(a) * sp * Math.cos(up) + (player.car?.vx ?? 0), Math.sin(up) * sp, Math.cos(a) * sp * Math.cos(up) + (player.car?.vz ?? 0)); if (!player.car) player.yaw = a; const t = { mesh: m, v, live: true }; thrown.push(t); m.rotation.set(0.5, a, 0.35); fling(m, v, new THREE.Vector3(2, 24, 0), 9, true); emit('tossed');
 }
 
 // Tar or paving under the wheels? Anywhere else is sand and weeds: less grip, less speed, more dust
@@ -41,7 +42,7 @@ export function updatePlayer(dt) {
   if (v) {
     const inp = player.frozen ? { brake: 1 } : { gas: axis.gas || axis.back ? axis.gas - axis.back : axis.y, turn: -axis.x, hand: axis.hand ? 1 : 0, boost: player.boost ?? 1 }; if ((v.feel = (v.feel ?? 0) - dt) < 0) { v.feel = 0.15; v.onRoad = onTar(v); } v.drive(dt, inp); player.x = v.x; player.z = v.z; player.y = v.y; player.yaw = v.yaw; player.vx = v.vx; player.vz = v.vz; player.speed = Math.abs(v.speed); h.mixer.update(dt * 0.3);
     if (h.root.visible) { h.update(0); if (v.t.two) h.lean(0.06 + clamp(v.speed / 60, 0, 0.25)); const P = player.pose === 'ride' ? [0.31, 1.0, 0.56] : [0.2, 0.98, 0.42]; if (v.type === 'scooter') { P[1] = 0.72; P[2] = 0.58; } else if (v.type === 'bike') { P[1] = 0.74; P[2] = 0.62; } else if (v.type === 'chhakdo') { P[1] = 0.64; P[2] = 0.74; P[0] = 0.4; } else { P[1] = 0.86; P[2] = 0.36; P[0] = 0.28; } const w = v.steer * 0.35; h.hand('L', P[0], P[1], P[2] - w); if (throwing > 0) h.hand('R', -0.4, 1.7, 0.3 + (0.6 - throwing)); else h.hand('R', -P[0], P[1], P[2] + w); }
-    if (!v.air && v.squeal > 0.3 && !player.frozen) { for (const [wx, wz] of v.t.wheels.slice(-2)) { const x = v.x + v.fx * wz + v.fz * wx, z = v.z + v.fz * wz - v.fx * wx; const k = `s${wx}`; const l = v[k]; if (v.onRoad && l && G.time - l[3] < 0.1) skidMark(l[0], l[1], l[2], x, v.y, z, v.t.tw / 2); v[k] = [x, v.y, z, G.time]; if (Math.random() < 0.25 + v.squeal * 0.4) (v.onRoad ? fx.tyre : fx.dust)(x, v.y, z); } emit('skid', v.slip); } if (Math.abs(v.speed) > (v.onRoad ? 9 : 3) && Math.random() < dt * (v.onRoad ? 7 : 30) && !v.air) fx.dust(v.x - v.fx * v.t.len / 2, v.y, v.z - v.fz * v.t.len / 2, 0.7);
+    if (!v.air && v.squeal > 0.3 && !player.frozen) { for (const [wx, wz] of v.t.wheels.slice(-2)) { const x = v.x + v.fx * wz + v.fz * wx, z = v.z + v.fz * wz - v.fx * wx; const k = `s${wx}`; const l = v[k]; if (v.onRoad && l && G.time - l[3] < 0.1) skidMark(l[0], l[1], l[2], x, v.y, z, (v.t.two ? 0.05 : 0.1)); v[k] = [x, v.y, z, G.time]; if (Math.random() < 0.25 + v.squeal * 0.4) (v.onRoad ? fx.tyre : fx.dust)(x, v.y, z); } emit('skid', v.slip); } if (Math.abs(v.speed) > (v.onRoad ? 9 : 3) && Math.random() < dt * (v.onRoad ? 7 : 30) && !v.air) fx.dust(v.x - v.fx * v.t.len / 2, v.y, v.z - v.fz * v.t.len / 2, 0.7);
     if (v.y < -2.4 && terrain(v.x, v.z) < -2.5) { player.sink = (player.sink ?? 0) + dt; v.vx *= 1 - dt * 2; v.vz *= 1 - dt * 2; if (player.sink > 1.2) { v.hp = Math.min(v.hp, 0); v.fuse = 999; leave(true); player.sink = 0; } } else player.sink = 0;
     if (v.hp <= 0 && v.t.two && v.fuse < 3) leave(true); return;
   }

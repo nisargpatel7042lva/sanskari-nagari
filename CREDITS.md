@@ -8,11 +8,30 @@ The source code is under the [MIT licence](LICENSE). Everything else came from p
 | Map data | `map-src`, `public/data` | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). © OpenStreetMap contributors. Building shapes from the Overture Maps Foundation, including Microsoft ML Buildings and Google Open Buildings |
 | Landmark models and textures | `public/models`, `public/tex` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Shapes and carvings were made for this game; brick, stone, plaster and roof tiles come from the CC0 pictures in the row "Ground and wall textures" |
 | People and animals | `public/models` | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT, © Microsoft Corporation. Sizes, clothes and movements were changed |
+| Vehicles | `public/models/vehicles*` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), listed below. The chhakdo, the back of the truck and the chappal were made for this game |
 | Ground and wall textures | `public/tex` | [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0 |
 | Spoken lines | `public/audio/vo` | Made for this game with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), a computer voice. No real person is imitated |
 | Music and effects | `src/game/sound.js` | Written for this game, MIT |
 | Fonts | npm packages | Baloo Bhai 2 and Barlow Condensed, OFL 1.1 |
 | Libraries | npm packages | three.js (MIT), meshoptimizer (MIT), N8AO (CC0) |
+
+## Vehicle models
+
+From [Sketchfab](https://sketchfab.com), through the [Objaverse](https://objaverse.allenai.org) collection, all under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each one was changed for this game: fewer triangles, other colours, no badges or brand names, number plates from a made-up series, and all pictures put together in one file. Their authors have nothing to do with this game.
+
+| Vehicle | Model | Author | Licence |
+| --- | --- | --- | --- |
+| hatchback | [Modern Hatchback - Low Poly model](https://sketchfab.com/3d-models/modern-hatchback-low-poly-model-055ff8a21b8d4d279debca089e2fafcd) | Daniel Zhabotinsky | CC BY 4.0 |
+| sedan | [Generic sedan 2010 - Low poly model](https://sketchfab.com/3d-models/generic-sedan-2010-low-poly-model-7fd6e15785fa4aa9bfd6e31eb7c97ba6) | Daniel Zhabotinsky | CC BY 4.0 |
+| SUV | [Generic SUV - Low poly model](https://sketchfab.com/3d-models/generic-suv-low-poly-model-2866efdfa943484391ef8313768e074d) | Daniel Zhabotinsky | CC BY 4.0 |
+| truck cab | ['90 Light Commercial Truck - Low poly model](https://sketchfab.com/3d-models/90-light-commercial-truck-low-poly-model-663a0953c038434a918cb85725c88ffa) | Daniel Zhabotinsky | CC BY 4.0 |
+| old white sedan | [Hindustan Ambassador](https://sketchfab.com/3d-models/hindustan-ambassador-a84ef7126b2b43adb7b4b28a4d42e5fb) | rSquare | CC BY 4.0 |
+| 4x4 and police jeep | [Uaz-469](https://sketchfab.com/3d-models/uaz-469-70c8691c6fb64b859fbfc16babfa2c5f) | Yo.Ri | CC BY 4.0 |
+| city bus | [Generic Town Bus](https://sketchfab.com/3d-models/generic-town-bus-14fe03d792914d51b6c6250b393c44fd) | own.guest | CC BY 4.0 |
+| rickshaw | [Autorickshaw1](https://sketchfab.com/3d-models/autorickshaw1-51e82b5a013e4eb182a5ba69cef13b5a) | IanWhittaker | CC BY 4.0 |
+| scooter | [3December 2021 - Scooter](https://sketchfab.com/3d-models/3december-2021-scooter-39b7d1dd59434817aaab9f72b358d061) | Jack Kelly | CC BY 4.0 |
+| classic motorbike | [Yamaha Sports650 XS1 1970](https://sketchfab.com/3d-models/yamaha-sports650-xs1-1970-a72bb4dc5bd2484d88b3a7fdaeaaa8c8) | freeReef | CC BY 4.0 |
+| commuter motorbike | [pulsar 135 ls](https://sketchfab.com/3d-models/pulsar-135-ls-36d04d99171e4d59b540c25d8650dbd5) | e-restrepo1114 | CC BY 4.0 |
 
 ## Photographs looked at while modelling
 
