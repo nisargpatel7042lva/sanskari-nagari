@@ -5,4 +5,5 @@ for (const f of files) { if (f.endsWith('.js')) try { execFileSync(process.execP
 const { LINES } = await import('../src/game/lines.js'); let n = 0; const vo = 'public/audio/vo'; const have = JSON.parse(readFileSync(`${vo}/lines.json`, 'utf8'));
 for (const [name, list] of Object.entries(LINES)) list.forEach((t, i) => { n++; if (!existsSync(`${vo}/${name}_${i}.mp3`)) bad.push(`No sound file for "${t}" (${vo}/${name}_${i}.mp3)`); }); for (const k of Object.keys(have)) if (!LINES[k]) bad.push(`"${k}" is spoken but has no subtitle in src/game/lines.js`);
 for (const f of ['refs', 'sounds', 'models']) for (const p of JSON.parse(readFileSync(`src/ui/${f}.json`, 'utf8'))) for (const k of ['what', 'title', 'author', 'license', 'url']) if (!p[k]) bad.push(`src/ui/${f}.json: "${p.title}" has no ${k}`);
+for (const [, p] of readFileSync('index.html', 'utf8').matchAll(/(?:href|src)="\/((?:models|data|tex|audio)\/[^"?]+)/g)) if (!existsSync(`public/${p}`)) bad.push(`index.html asks for public/${p}, which does not exist`);
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log(`Fine: ${files.length} files, ${n} spoken lines, all credits complete.`);
