@@ -4,13 +4,13 @@ import { along, blocked, groundAt, map, nearestRoad, pushOut, route } from '../w
 import { Vehicle, vehicles } from '../actors/vehicles.js';
 import { signals } from '../actors/models.js';
 import { COP } from '../actors/people.js';
-import { cam, hurt, knockDown, player } from './player.js';
+import { cam, hurt, knockDown, onTar, player } from './player.js';
 import { Ped, peds } from './life.js';
 import { edgesNear, nextArc, seen, traffic } from './traffic.js';
 
 export const law = { heat: 0, stars: 0, hidden: 0, bust: 0, on: true, lock: 0, units: [], cops: [] }; const o = {};
 export function crime(n, why) { if (!law.on || G.state !== 'play') return; const was = law.stars; if (law.stars >= 3 && n < 1) n *= 0.5; law.heat = clamp(law.heat + n, 0, law.max ?? 5); law.stars = Math.min(5, Math.floor(law.heat + 0.001)); law.hidden = 0; if (!was && law.stars) law.wait = 4.5; if (law.stars > was) emit('stars', law.stars, why); }   // a head start
-export function setStars(n) { const was = law.stars; law.heat = law.stars = n; law.hidden = 0; if (n !== was) emit('stars', n); }
+export function setStars(n) { const was = law.stars; law.heat = law.stars = n; law.hidden = 0; if (!n) law.met = false; if (n !== was) emit('stars', n); }
 export function clearLaw() { setStars(0); law.bust = 0; for (const u of [...law.units]) off(u, true); for (const c of [...law.cops]) dropCop(c); }
 function off(u, now) { const i = law.units.indexOf(u); if (i >= 0) law.units.splice(i, 1); if (now || !seen(u.x, u.z)) u.remove(); else if (!u.gone) { u.mode = 'free'; u.keep = false; } }
 function dropCop(c) { const i = law.cops.indexOf(c); if (i >= 0) law.cops.splice(i, 1); if (!c.gone) { c.keep = false; c.stay = false; if (seen(c.x, c.z)) c.back(); else c.remove(); } }
@@ -22,7 +22,7 @@ function roadblock() {
   const sp = Math.hypot(player.vx, player.vz); if (sp < 9) return; const x = player.x + (player.vx / sp) * 135, z = player.z + (player.vz / sp) * 135; const r = nearestRoad(x, z, { max: 40, big: 4 }); if (!r || r.y > 1 || d2(r.x, r.z, player.x, player.z) < 85) return; along(r.e, r.along, o); const n = Math.max(1, Math.round(r.e.w / 4.6)); for (let i = 0; i < n; i++) { const k = (i - (n - 1) / 2) * 4.7; const u = new Vehicle('police', o.x - o.dz * k, o.z + o.dx * k, Math.atan2(-o.dz, o.dx) + rand(-0.15, 0.15)); u.mode = 'free'; u.block = true; u.still = true; u.born = G.time; u.keep = true; law.units.push(u); } emit('roadblock', o.x, o.z);
 }
 function chase(u, dt, lead) {
-  const d = d2(u.x, u.z, player.x, player.z); u.see = (u.see ?? 0) - dt; if (u.see <= 0) { u.see = 0.35 + Math.random() * 0.2; u.clear = d < 110 && !blocked(u.x, u.z, player.x, player.z, u.y + 1.5) && Math.abs(player.y - u.y) < 3; } if (u.clear) law.eyes = Math.min(law.eyes, d);
+  const d = d2(u.x, u.z, player.x, player.z); u.feel = (u.feel ?? Math.random() * 0.3) - dt; if (u.feel < 0) { u.feel = 0.3; u.onRoad = onTar(u); } u.see = (u.see ?? 0) - dt; if (u.see <= 0) { u.see = 0.35 + Math.random() * 0.2; u.clear = d < 110 && !blocked(u.x, u.z, player.x, player.z, u.y + 1.5) && Math.abs(player.y - u.y) < 3; } if (u.clear) law.eyes = Math.min(law.eyes, d);
   let tx, tz; if (u.clear && d < 55) { const t = clamp(d / 28, 0, 1.4); tx = player.x + player.vx * t; tz = player.z + player.vz * t; const s = u.slot ?? 0; if (d < 22 && player.speed > 6) { tx += Math.cos(player.yaw) * s * 3; tz -= Math.sin(player.yaw) * s * 3; } u.path = null; } else {
     u.plan = (u.plan ?? 0) - dt; if (!u.path || u.plan <= 0) { u.plan = 2.2 + Math.random(); u.path = route(u.x, u.z, player.x, player.z, { ay: u.y, by: player.y }); u.k = 0; } const p = u.path; if (p) { while (u.k + 3 < p.length && d2(p[u.k], p[u.k + 1], u.x, u.z) < 9 + Math.abs(u.speed) * 0.3) u.k += 3; const last = u.k + 3 >= p.length; tx = last ? player.x : p[u.k]; tz = last ? player.z : p[u.k + 1]; } else { tx = player.x; tz = player.z; } }
   const err = wrap(Math.atan2(tx - u.x, tz - u.z) - u.yaw), sp = u.speed; if (u.back > 0) { u.back -= dt; u.drive(dt, { gas: -1, turn: -Math.sign(err) }); return; }
@@ -41,7 +41,7 @@ export function updatePolice(dt) {
   law.near = law.units.reduce((m, u) => (u.block ? m : Math.min(m, d2(u.x, u.z, player.x, player.z))), 1e9);
   for (const u of law.units) if (!u.block && player.speed < 2.2 && d2(u.x, u.z, player.x, player.z) < 8.5 && player.car) law.grab = Math.max(law.grab, 0.75); if (player.down > 0) law.grab *= 0.4;
   law.bust = clamp(law.bust + (law.grab > 0 ? law.grab * dt / 3.6 : -dt * 0.7)); if (law.bust >= 1 && G.state === 'play') { law.bust = 0; emit('busted'); return; }
-  if (law.eyes > 62) law.hidden += dt; else law.hidden = Math.max(0, law.hidden - dt * 3); const hold = law.hold = 5 + law.stars * 2.4; law.fade = law.hidden / hold; if (law.hidden > hold && !law.lock) { setStars(0); emit('evaded'); }
+  /* they come and look before they give up */ if (law.eyes <= 62) law.met = true; if (law.eyes > 62) law.hidden += law.met ? dt : dt * 0.35; else law.hidden = Math.max(0, law.hidden - dt * 3); const hold = law.hold = 5 + law.stars * 2.4; law.fade = law.hidden / hold; if (law.hidden > hold && !law.lock) { setStars(0); emit('evaded'); }
 }
 on('hitped', (p, v, f) => { if (v && v.driver !== 'player') return; const cop = p.kind === COP; crime(cop ? 1 : f > 9 ? 0.55 : 0.34, cop ? 'cop' : 'ped'); }); on('hijack', () => crime(law.stars ? 0.15 : 1, 'steal')); on('steal', () => crime(law.stars ? 0.05 : 0.25, 'steal'));
 // Changing vehicles where no policeman is close: they are still looking for the old one

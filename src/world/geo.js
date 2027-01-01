@@ -11,7 +11,7 @@ export class Geo {
   }
   // Corners counter-clockwise seen from the front
   quad(a, b, c, d, uv = [0, 0, 1, 0, 1, 1, 0, 1]) {
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (!nx && !ny && !nz) { const p = c[0] - a[0], q = c[1] - a[1], r = c[2] - a[2], t = d[0] - b[0], m = d[1] - b[1], w = d[2] - b[2]; nx = q * w - r * m; ny = r * t - p * w; nz = p * m - q * t; } const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     const k = this.v(...a, nx, ny, nz, uv[0], uv[1]); this.v(...b, nx, ny, nz, uv[2], uv[3]); this.v(...c, nx, ny, nz, uv[4], uv[5]); this.v(...d, nx, ny, nz, uv[6], uv[7]); this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); return this;
   }
   // A box around (x, y, z) = middle of the bottom; turned by a
