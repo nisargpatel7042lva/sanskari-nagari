@@ -26,7 +26,9 @@ Kem chho! Thank you for wanting to make Vadodara better, at least the digital on
 | Add or improve a landmark | `tools/landmarks` (small Python scripts, no Blender needed), then `src/world/places.js` |
 | Fix a street or building | Fix it on [OpenStreetMap](https://www.openstreetmap.org) first, so that everyone gets it |
 
-These parts are built but not in the game yet: the Joy Train in Sayaji Baug (`loco` and `coach` in `public/models/places`) and the floral clock.
+The Joy Train of Sayaji Baug (`loco` and `coach` in `public/models/places`) is built but not in the game yet.
+
+More ideas, each with what to change and when it is done, are in the [open issues](https://github.com/nisargpatel7042lva/sanskari-nagari/issues). Start with the ones marked [good first issue](https://github.com/nisargpatel7042lva/sanskari-nagari/labels/good%20first%20issue).
 
 ## Useful to know
 
