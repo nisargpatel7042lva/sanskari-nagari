@@ -2,6 +2,7 @@
 import { lite } from '../device.js'; import { image } from '../net.js'; import { THREE, G, clamp, d2, lerp, rng, smooth } from '../core.js';
 import { FLOOR, TILE, along, map, terrain, tile } from './map.js';
 import { LAY, facades, glow, hoardings, leaves, noise, signs } from './paint.js';
+import { buildBridges, drawCut, drawDeck, drawMedians, drawPiers, drawRiver, lowPart, prepareBridges, underRoof } from './bridges.js';
 import { Blank, Geo } from './geo.js'; import { air, breathe, lampMapDone, shine, startLampMap } from './air.js';
 
 export const U = { night: { value: 0 }, lights: { value: 0 }, time: { value: 0 }, wet: { value: 0 }, noise: { value: null }, wind: { value: 0.5 } };
@@ -149,7 +150,7 @@ function inside(p, x, z) { let c = false; for (let i = 0, j = p.length - 2; i < 
 
 // Flat strips that follow a road. half = half width, uv.x across 0..1, uv.y = full width
 function strip(out, p, half, y, { side = 0, len = null } = {}) {
-  if (out.blank) return;
+  if (out.blank) return; if (p[0].rx !== undefined) { let was = -1; for (const f of p) { const k = out.v(f.x - f.rx * half, f.y + y, f.z - f.rz * half, 0, 1, 0, 0, half * 2); out.v(f.x + f.rx * half, f.y + y, f.z + f.rz * half, 0, 1, 0, 1, half * 2); if (was >= 0) out.i.push(was, was + 1, k + 1, was, k + 1, k); was = k; } return; }
   const n = p.length / 3; let s = 0; let prev = -1;
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let dx = p[b * 3] - p[a * 3], dz = p[b * 3 + 1] - p[a * 3 + 1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i) s += d2(p[i * 3], p[i * 3 + 1], p[i * 3 - 3], p[i * 3 - 2]);
@@ -209,30 +210,35 @@ function* makeTile(t, part) {
   // Roads
   for (const e of [...t.edges].sort((p, q) => q.c - p.c)) {   // small lanes first, so big roads stay whole at the crossings
     yield; const a = map.nodes[e.a], b = map.nodes[e.b]; const h = e.w / 2;
-    if (e.fly) { flyover(deck, g, paint, e); continue; }
-    if (e.over && part === 'big') riverBridge(g, e);
+    if (e.fly) { flyover(deck, e); if (!plan) drawDeck(g, gd, e); continue; }
+    if (e.over && !plan) drawRiver(g, gd, e); const dug = e.cut && !plan && part === 'big' ? lowPart(e) : null; if (dug) { drawCut(g, e); strip(deck, dug, h, 0.03); }
     if (e.c === 6) { const len = []; strip(foot, e.p, h, 0.02, { len }); for (let i = 0; i < len.length; i += 2) kerb.push(len[i], 0); continue; }
-    if (isMajor(e)) { const len = []; strip(foot, e.p, h + 2.3, 0.015, { len }); for (let i = 0; i < len.length; i += 2) kerb.push(len[i], 1); }
+    if (isMajor(e) && !e.cut) { const len = []; strip(foot, e.p, h + 2.3, 0.015, { len }); for (let i = 0; i < len.length; i += 2) kerb.push(len[i], 1); }
     strip(e.over ? deck : road, e.p, h, e.over ? 0.045 : 0.03);
-    for (const nd of [a, b]) if (((nd.done ??= {})[e.c] ??= e.id) === e.id) { if (nd.y > 0.4) continue; if (isMajor(e) && nd.degree > 1) { const len = []; disc(foot, nd.x, 0.015, nd.z, h + 2.3, len); kerb.push(...len); } disc(road, nd.x, 0.03, nd.z, h * 1.02); }
+    for (const nd of [a, b]) if (((nd.done ??= {})[e.c] ??= e.id) === e.id) { if (nd.y > 0.4) continue; if (nd.y < -0.04) { disc(deck, nd.x, nd.y + 0.03, nd.z, h * 1.02); continue; } if (isMajor(e) && nd.degree > 1) { const len = []; disc(foot, nd.x, 0.015, nd.z, h + 2.3, len); kerb.push(...len); } disc(road, nd.x, 0.03, nd.z, h * 1.02); }
     // Paint: centre dashes, edge lines, zebra crossings
     paint.color(0xe9e4d6); const cut = (nd) => (nd.degree > 2 ? 9 : 0); const s0 = cut(a), s1 = e.len - cut(b); const o = {};
     if (e.c < 4 && e.len > 12) {
       const lanes = e.one ? Math.max(1, Math.round(e.w / 3.4)) : 2; for (let k = 1; k < lanes; k++) for (let s = s0 + 1; s + 2.4 < s1; s += 6.5) { const off = (k / lanes - 0.5) * e.w; dash(paint, e, s, s + 2.6, off, 0.07); }
       if (!e.one && e.c < 3) { paint.color(0xd9a520); for (const off of [-0.16, 0.16]) for (let s = s0; s < s1; s += 5) dash(paint, e, s, Math.min(s + 5.1, s1), off, 0.05); }
-      if (e.c < 3 && e.len > 34) for (const [nd, s] of [[a, 7], [b, e.len - 7]]) if (nd.degree > 2) { along(e, s, o); const px = -o.dz, pz = o.dx; paint.color(0xf2efe6); for (let u = -h + 0.6; u < h - 0.3; u += 1.05) { const x = o.x + px * u, z = o.z + pz * u, ex = o.dx * 1.5, ez = o.dz * 1.5, wx = px * 0.27, wz = pz * 0.27; paint.quad([x - ex - wx, 0.05, z - ez - wz], [x - ex + wx, 0.05, z - ez + wz], [x + ex + wx, 0.05, z + ez + wz], [x + ex - wx, 0.05, z + ez - wz]); } }
+      if (e.c < 3 && e.len > 34) for (const [nd, s] of [[a, 7], [b, e.len - 7]]) if (nd.degree > 2) { along(e, s, o); const px = -o.dz, pz = o.dx; paint.color(0xf2efe6); for (let u = -h + 0.6; u < h - 0.3; u += 1.05) { const x = o.x + px * u, z = o.z + pz * u, ex = o.dx * 1.5, ez = o.dz * 1.5, wx = px * 0.27, wz = pz * 0.27; paint.quad([x - ex - wx, o.y + 0.05, z - ez - wz], [x - ex + wx, o.y + 0.05, z - ez + wz], [x + ex + wx, o.y + 0.05, z + ez + wz], [x + ex - wx, o.y + 0.05, z + ez - wz]); } }
     }
+    // Big roads: a line along both sides, and arrows before the crossings
+    if (e.c < 3 && e.len > 20) { paint.color(0xe9e4d6); for (const q of [0.3 - h, h - 0.3]) for (let s = s0; s < s1 - 0.2; s += 8) dash(paint, e, s, Math.min(s + 8, s1), q, 0.05); const n = e.one ? Math.max(1, Math.round(e.w / 3.4)) : 2; if (e.len > 48) for (const [s, k] of e.one ? [[e.len - 20, 1]] : [[e.len - 20, 1], [20, -1]]) for (let q = 0; q < n; q++) { const off = ((q + 0.5) / n - 0.5) * e.w; if (e.one || off * k < 0) arrow(paint, e, s, k, off, o); } }
+    if (e.cut) continue;
     // Street lights and hoardings
     if (e.c < 4 && e.len > 20) { const sd = e.one ? -1 : (e.id % 2 ? 1 : -1), s0 = 12 + r() * 8; if (plan) for (let s = s0; s < e.len - 6; s += 36) { along(e, s, o); const x = o.x - o.dz * (h + 1.5) * sd, z = o.z + o.dx * (h + 1.5) * sd; if (terrain(x, z) < -0.4 || taken(x, z)) continue; lamps.push({ x, z, y: 0, a: Math.atan2(o.dz * sd, -o.dx * sd), r: 0.13, tile: t.k, kind: 'lamp' }); } }
     if (e.c < 3 && e.len > 60 && r() < 0.42) { along(e, e.len * (0.3 + r() * 0.4), o); const sd = r() < 0.5 ? 1 : -1; const x = o.x - o.dz * (h + 4.6) * sd, z = o.z + o.dx * (h + 4.6) * sd; if (ask(() => terrain(x, z) > -0.4 && !taken(x, z, 3.2))) board(g, hg, x, z, Math.atan2(o.dx, o.dz) + (r() - 0.5) * 0.5, (r() * 8) | 0); }
     if (e.c >= 3 && e.c <= 5 && e.len > 22) wires(gd, e, h, r, o, line);
     if (e.c >= 3 && e.c <= 5 && e.len > 26 && e.p[0] > 1250 && e.p[1] > -300 && r() < 0.4) for (let s = 10 + r() * 6; s < e.len - 8; s += 15 + r() * 10) { along(e, s, o); if (terrain(o.x, o.z) > -0.3) bunting(flags, o, h + 1.5, 5.4 + r() * 1.4, r); }
   }
+  if (!plan) { drawPiers(g, gd, t); yield; drawMedians(g, gd, t); yield; }
   if (plan) return;
   if (part === 'small') { add(paint, mats.paint, { uv: false }, -7); yield; add(gd, mats.building, { facade: true, cast: !lite }); yield; add(sg, mats.sign, {}); add(flags, mats.flags, { uv: false }); if (line.length) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(line, 3)); lg.computeBoundingSphere(); const m = new THREE.LineSegments(slim(lg), mats.wire); m.matrixAutoUpdate = false; made.push(m); } for (const m of made) t.group.add(m); t.small = made; return; }
   // Ground: one square where it is flat, a grid where there is a river or lake
   const terr = new Geo(); let deep = 0; for (let i = 0; i <= 30; i++) for (let j = 0; j <= 30; j++) deep = Math.min(deep, terrain(t.x + i * 8, t.z + j * 8));
-  if (deep > -0.05) { const k = terr.v(t.x, 0, t.z, 0, 1, 0); terr.v(t.x, 0, t.z + TILE, 0, 1, 0); terr.v(t.x + TILE, 0, t.z + TILE, 0, 1, 0); terr.v(t.x + TILE, 0, t.z, 0, 1, 0); terr.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  if (t.open) { if (deep < -0.05) console.warn('An underpass and a river in one tile', t.k); for (const rings of t.open) { const V2 = rings.map((l) => { const q = []; for (let i = 0; i < l.length; i += 2) q.push(new THREE.Vector2(l[i], l[i + 1])); return q; }), k = terr.count, flatV = V2.flat(); for (const q of flatV) terr.v(q.x, 0, q.y, 0, 1, 0); for (const [a, c, d] of THREE.ShapeUtils.triangulateShape(V2[0], V2.slice(1))) { const A = flatV[a], C = flatV[c], D = flatV[d], up = (C.x - A.x) * (D.y - A.y) - (C.y - A.y) * (D.x - A.x); if (up < 0) terr.i.push(k + a, k + c, k + d); else terr.i.push(k + a, k + d, k + c); } } }
+  else if (deep > -0.05) { const k = terr.v(t.x, 0, t.z, 0, 1, 0); terr.v(t.x, 0, t.z + TILE, 0, 1, 0); terr.v(t.x + TILE, 0, t.z + TILE, 0, 1, 0); terr.v(t.x + TILE, 0, t.z, 0, 1, 0); terr.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
   else { const N = 60, q = TILE / N; for (let i = 0; i <= N; i++) { yield; for (let j = 0; j <= N; j++) { const x = t.x + i * q, z = t.z + j * q; const y = terrain(x, z); const nx = terrain(x - 2, z) - terrain(x + 2, z), nz = terrain(x, z - 2) - terrain(x, z + 2), l = Math.hypot(nx, 4, nz); const k = terr.v(x, y, z, nx / l, 4 / l, nz / l); if (i && j) { const a = k - N - 2, b = k - N - 1, c = k - 1; terr.i.push(a, b, k, a, k, c); } } } }
   add(terr, mats.ground, { uv: false }, -10);
   const fm = add(foot, mats.foot, {}, -9); if (fm) fm.geometry.setAttribute('kerb', new THREE.BufferAttribute(new Float32Array(kerb), 2).onUpload(FREE));
@@ -240,7 +246,8 @@ function* makeTile(t, part) {
   yield; trees(t, made); for (const m of made) t.group.add(m); t.big = made; t.close = undefined;
 }
 const NONE = Object.assign([], { push() {} });
-export function taken(x, z, r = 0.4) { for (const b of map.walls.at(x, z)) if (x > b.box[0] - r && x < b.box[2] + r && z > b.box[1] - r && z < b.box[3] + r) return true; for (const b of map.solids.at(x, z)) if (x > b.box[0] - r && x < b.box[2] + r && z > b.box[1] - r && z < b.box[3] + r) return true; let on = false; map.segs.near(x, z, 6, (s) => { if (s.e.fly || s.e.c === 6) return; const dx = s.bx - s.ax, dz = s.bz - s.az, t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1)); if (d2(x, z, s.ax + dx * t, s.az + dz * t) < s.h + r) { on = true; return false; } }); return on; }
+export function taken(x, z, r = 0.4) { for (const b of map.walls.at(x, z)) if (x > b.box[0] - r && x < b.box[2] + r && z > b.box[1] - r && z < b.box[3] + r) return true; for (const b of map.solids.at(x, z)) if (!(b.y0 > 2.5) && x > b.box[0] - r && x < b.box[2] + r && z > b.box[1] - r && z < b.box[3] + r) return true; let on = false; map.segs.near(x, z, 6, (s) => { if ((s.e.fly && Math.min(s.ay, s.by) > 5.6) || s.e.c === 6) return; const dx = s.bx - s.ax, dz = s.bz - s.az, t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1)); if (d2(x, z, s.ax + dx * t, s.az + dz * t) < s.h + r) { on = true; return false; } }); return on; }
+function arrow(g, e, s, k, off, o) { if (g.blank) return; along(e, s, o); const q = (u, v) => [o.x - o.dz * (off + u) + o.dx * v * k, o.y + 0.05, o.z + o.dx * (off + u) + o.dz * v * k], up = (...l) => g.quad(...(k > 0 ? l : l.reverse())); up(q(-0.08, -1.7), q(0.08, -1.7), q(0.08, 0.5), q(-0.08, 0.5)); up(q(-0.36, 0.5), q(0.36, 0.5), q(0.03, 1.8), q(-0.03, 1.8)); }
 const A = {}, B = {};
 function dash(g, e, s0, s1, off, w) { if (g.blank) return; along(e, s0, A); along(e, s1, B); const ax = A.x - A.dz * off, az = A.z + A.dx * off, bx = B.x - B.dz * off, bz = B.z + B.dx * off; const L = d2(ax, az, bx, bz) || 1, nx = (-(bz - az) / L) * w, nz = ((bx - ax) / L) * w; g.quad([ax - nx, A.y + 0.05, az - nz], [ax + nx, A.y + 0.05, az + nz], [bx + nx, B.y + 0.05, bz + nz], [bx - nx, B.y + 0.05, bz - nz]); }
 function board(g, hg, x, z, a, k) {
@@ -248,33 +255,12 @@ function board(g, hg, x, z, a, k) {
   const P = (i, j, d) => [x + (i * w / 2) * c + d * s, y + 0.05 + j * h, z - (i * w / 2) * s + d * c]; const uv = (k2) => { const u = (k2 % 2) / 2, v = 1 - ((k2 / 2) | 0) / 4; return [u, v - 0.25, u + 0.5, v - 0.25, u + 0.5, v, u, v]; };
   hg.quad(P(-1, 0, 0.1), P(1, 0, 0.1), P(1, 1, 0.1), P(-1, 1, 0.1), uv(k)); hg.quad(P(1, 0, -0.1), P(-1, 0, -0.1), P(-1, 1, -0.1), P(1, 1, -0.1), uv((k + 3) % 8));
 }
-function sides(e, f) { const p = e.p; for (let i = 0; i + 3 < p.length; i += 3) { const dx = p[i + 3] - p[i], dz = p[i + 4] - p[i + 1], l = Math.hypot(dx, dz) || 1; f(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5], dx / l, dz / l, l); } }
-function flyover(deck, g, paint, e) {
-  strip(deck, e.p, e.w / 2, 0); const h = e.w / 2; let since = e.id % 30;
-  sides(e, (ax, az, ay, bx, bz, by, dx, dz, l) => {
-    if (Math.max(ay, by) < 0.12) return; const base = (y) => (y < 4.4 ? 0 : y - 1.15);
-    for (const s of [-1, 1]) {
-      const ox = -dz * h * s, oz = dx * h * s, ix = -dz * (h - 0.28) * s, iz = dx * (h - 0.28) * s; const lo = [ax + ox, base(ay), az + oz], lo2 = [bx + ox, base(by), bz + oz]; const pa = ay + Math.min(0.95, ay * 1.5), pb = by + Math.min(0.95, by * 1.5);
-      g.col = [168, 164, 154]; const q = (a, b, c, d) => (s > 0 ? g.quad(b, a, d, c) : g.quad(a, b, c, d)); q(lo, lo2, [bx + ox, pb, bz + oz], [ax + ox, pa, az + oz]); g.col = [186, 182, 172]; q([bx + ix, by - 0.05, bz + iz], [ax + ix, ay - 0.05, az + iz], [ax + ix, pa, az + iz], [bx + ix, pb, bz + iz]);
-      g.col = (e.id + Math.round(since / 6)) % 2 ? [214, 170, 40] : [58, 56, 52]; q([ax + ox, pa, az + oz], [bx + ox, pb, bz + oz], [bx + ix, pb, bz + iz], [ax + ix, pa, az + iz]);
-    }
-    if (ay > 4.4 || by > 4.4) { g.col = [120, 116, 108]; g.quad([ax + dz * h, base(ay), az - dx * h], [bx + dz * h, base(by), bz - dx * h], [bx - dz * h, base(by), bz + dx * h], [ax - dz * h, base(ay), az + dx * h]); }
-    since += l; if (since > 30 && Math.min(ay, by) > 5) { since = 0; const y = ay - 1.15; let onRoad = false; map.segs.near(ax, az, 6, (s) => { if (s.e.fly || s.e.c > 5) return; const ux = s.bx - s.ax, uz = s.bz - s.az, t = clamp(((ax - s.ax) * ux + (az - s.az) * uz) / (ux * ux + uz * uz || 1)); if (d2(ax, az, s.ax + ux * t, s.az + uz * t) < s.h + 0.6) onRoad = true; }); if (!onRoad) { g.col = [158, 154, 145]; g.cyl(ax, 0, az, 0.95, y - 0.9, 12); g.box(ax, y - 0.95, az, h * 1.8, 0.95, 1.7, Math.atan2(dx, dz)); if (plan) map.posts.add(ax, az, ax, az, { x: ax, z: az, r: 1, y0: -5, y1: y - 1 }); } }
-  });
-  if (!plan) return; deckPaint.color(0xe9e4d6); const lanes = Math.max(1, Math.round(e.w / 3.4)); for (let k = 1; k < lanes; k++) for (let s = 1; s + 2.4 < e.len; s += 6.5) dash(deckPaint, e, s, s + 2.6, (k / lanes - 0.5) * e.w, 0.07);
-  const o = {}; for (let s = 10; s < e.len; s += 34) { along(e, s, o); if (o.y < 1) continue; lamps.push({ x: o.x - o.dz * (h - 0.14), z: o.z + o.dx * (h - 0.14), y: o.y + 0.9, a: Math.atan2(o.dz, -o.dx), r: 0.01, kind: 'lamp', solid: false }); }
+function flyover(deck, e) {
+  const h = e.w / 2; if (e.c < 6) strip(deck, e.fr, h, 0); if (!plan || e.c === 6) return;
+  deckPaint.color(0xe9e4d6); const n = Math.max(1, Math.round(e.w / 3.4)); for (let k = 1; k < n; k++) for (let s = 1; s + 2.4 < e.len; s += 6.5) dash(deckPaint, e, s, s + 2.6, (k / n - 0.5) * e.w, 0.07); for (const o of [0.34 - h, h - 0.34]) for (let s = 0; s < e.len; s += 10) dash(deckPaint, e, s, Math.min(s + 10, e.len), o, 0.06);
+  const o = {}; for (let s = 10; s < e.len; s += 30) { along(e, s, o); if (o.y < 1 || underRoof(o.x, o.z)) continue; let i = 0; while (i < e.at.length - 2 && e.at[i + 1] < s) i++; const mid = e.rim[i] % 3 === 2, sd = mid ? -1 : 1; if ((mid ? 0 : e.rim[i] / 3 | 0) === 1) continue; const u = mid ? h + 0.3 : h + 0.28; lamps.push({ x: o.x + o.dz * u * sd, z: o.z - o.dx * u * sd, y: o.y + 0.84, a: Math.atan2(-o.dz * sd, o.dx * sd), r: 0.01, kind: 'lamp', solid: false }); }
 }
 const deckPaint = new Geo();
-function riverBridge(g, e) {
-  sides(e, (ax, az, ay, bx, bz, by, dx, dz, l) => {
-    const n = Math.max(1, Math.ceil(l / 6)), h = e.w / 2 + (e.c < 4 ? 2.1 : 0.2); for (let i = 0; i < n; i++) {
-      const x = ax + dx * l * (i + 0.5) / n, z = az + dz * l * (i + 0.5) / n; if (terrain(x, z) > -0.5 && terrain(x - dz * h, z + dx * h) > -0.5) continue; const w = l / n + 0.05, a = Math.atan2(dx, dz);
-      g.col = [150, 146, 136]; g.box(x, -1.1, z, h * 2, 1.1, w, a, 47); g.quad([x + dz * h - dx * w / 2, 0.0, z - dx * h - dz * w / 2], [x - dz * h - dx * w / 2, 0.0, z + dx * h - dz * w / 2], [x - dz * h + dx * w / 2, 0.0, z + dx * h + dz * w / 2], [x + dz * h + dx * w / 2, 0.0, z - dx * h + dz * w / 2]);
-      for (const s of [-1, 1]) { const px = x - dz * h * s, pz = z + dx * h * s; g.col = [204, 196, 176]; g.box(px, 0, pz, 0.22, 0.28, w, a); g.box(px, 0.86, pz, 0.2, 0.14, w, a); g.box(px, 0.2, pz, 0.26, 0.8, 0.3, a); for (const k of [-0.33, 0.33]) g.box(px + dx * w * k, 0.2, pz + dz * w * k, 0.12, 0.7, 0.12, a); }
-      if (i % 3 === 1) { g.col = [140, 134, 122]; g.box(x, -7.5, z, h * 1.8, 6.4, 1.2, a, 15); }
-    }
-  });
-}
 
 // ---- Trees: near ones have many leaf cards, far ones only a few
 let treeGeo;
@@ -302,7 +288,7 @@ function trees(t, out) {
 
 // ---- Building everything, a few tiles at a time
 export async function buildCity(scene, progress) {
-  scene.add(city.group); const [x0, z0, x1, z1] = map.world; for (let x = x0 + 1; x < x1; x += TILE) for (let z = z0 + 1; z < z1; z += TILE) tile(x, z);
+  scene.add(city.group); const [x0, z0, x1, z1] = map.world; for (let x = x0 + 1; x < x1; x += TILE) for (let z = z0 + 1; z < z1; z += TILE) tile(x, z); prepareBridges();
   const all = [...map.tiles.values()]; let last = performance.now(); for (let i = 0; i < all.length; i++) { const t = all[i]; t.cx = t.x + TILE / 2; t.cz = t.z + TILE / 2; t.group = new THREE.Group(); t.group.matrixWorldAutoUpdate = false; city.group.add(t.group); for (const _ of makeTile(t, 'plan')); city.tiles.push(t); if (performance.now() - last > 40) { progress(i / all.length); await new Promise((r) => setTimeout(r)); last = performance.now(); } } plan = false;
   if (deckPaint.i.length) { const m = new THREE.Mesh(deckPaint.build({ uv: false }), new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.receiveShadow = true; city.group.add(m); }
   // Water: one sheet for the river (deep, so it only shows in the river bed) and one for each lake
@@ -310,7 +296,7 @@ export async function buildCity(scene, progress) {
   for (const l of map.lakes) { const s = new THREE.Shape(); for (let i = 0; i < l.length; i += 2) s.lineTo(l[i], -l[i + 1]); const m = new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), mats.water); m.position.y = -0.9; m.renderOrder = 2; city.group.add(m); }
   // Land outside the map
   const out = new Geo(), F = 5000; const q = (a, b, c, d) => { const k = out.v(a, 0, b, 0, 1, 0); out.v(a, 0, d, 0, 1, 0); out.v(c, 0, d, 0, 1, 0); out.v(c, 0, b, 0, 1, 0); out.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }; q(x0 - F, z0 - F, x1 + F, z0); q(x0 - F, z1, x1 + F, z1 + F); q(x0 - F, z0, x0, z1); q(x1, z0, x1 + F, z1); const om = new THREE.Mesh(out.build({ uv: false }), mats.ground); om.renderOrder = -10; city.group.add(om);
-  rails(); lampPosts(); city.group.updateMatrixWorld(true); city.group.updateMatrixWorld = () => {};   // nothing in here ever moves
+  rails(); buildBridges(city.group, mats, strip); lampPosts(); city.group.updateMatrixWorld(true); city.group.updateMatrixWorld = () => {};   // nothing in here ever moves
 }
 function rails() {
   const g = new Geo(), bed = new Geo();

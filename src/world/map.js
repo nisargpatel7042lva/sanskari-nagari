@@ -28,16 +28,16 @@ export async function loadMap(progress = () => {}) {
 
   // Roads
   map.nodes = j.nodes.map(([x, z, y]) => ({ x: x / 10, z: z / 10, y: y / 10, out: [], degree: 0 }));
-  map.segs = new Hash(24); map.decks = new Hash(24); map.edges = [];
+  map.segs = new Hash(24); map.decks = new Hash(24); map.cuts = new Hash(24); map.edges = []; map.bridges = j.bridges;
   j.edges.forEach(([a, b, c, w, one, n, flags, l], id) => {
-    const p = dec(l); const e = { id, a, b, c, w: w / 10, one, name: map.names[n], fly: flags & 1, over: flags >> 1 & 1, net: flags >> 2 & 1, p, len: 0, at: [0] };
+    const p = dec(l); const e = { id, a, b, c, w: w / 10, one, name: map.names[n], fly: flags & 1, over: flags >> 1 & 1, net: flags >> 2 & 1, cut: flags >> 3 & 3, p, len: 0, at: [0] };
     for (let i = 3; i < p.length; i += 3) { e.len += d2(p[i], p[i + 1], p[i - 3], p[i - 2]); e.at.push(e.len); }
     map.edges.push(e); map.nodes[a].degree++; map.nodes[b].degree++;
     if (e.net) { map.nodes[a].out.push({ e, dir: 1, to: b }); if (!one) map.nodes[b].out.push({ e, dir: -1, to: a }); }
     for (let i = 0; i + 3 < p.length; i += 3) {
       const s = { e, i, ax: p[i], az: p[i + 1], ay: p[i + 2], bx: p[i + 3], bz: p[i + 4], by: p[i + 5], h: e.w / 2 }; const m = s.h + 1;
       const box = [Math.min(s.ax, s.bx) - m, Math.min(s.az, s.bz) - m, Math.max(s.ax, s.bx) + m, Math.max(s.az, s.bz) + m];
-      map.segs.add(...box, s); if (e.fly || e.over) map.decks.add(...box, s);
+      map.segs.add(...box, s); if (e.fly || e.over) map.decks.add(...box, s); if (e.cut && Math.min(s.ay, s.by) < -0.04) map.cuts.add(box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3, s);
     }
   });
 
@@ -78,12 +78,25 @@ export function terrain(x, z) {
 export const greenAt = (x, z) => map.green[clamp((z - Z0) / RES | 0, 0, DH - 1) * DW + clamp((x - X0) / RES | 0, 0, DW - 1)];
 export function onSeg(s, x, z) { const dx = s.bx - s.ax, dz = s.bz - s.az; const l = dx * dx + dz * dz || 1e-6; const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / l); const px = s.ax + dx * t, pz = s.az + dz * t; return { t, d: Math.hypot(x - px, z - pz), y: s.ay + (s.by - s.ay) * t, px, pz }; }
 
+// Underpasses: the street goes down (cut 1), and under the railway it is a tunnel with the ground on top of it (cut 2)
+export const ROOF = -0.72;
+export function pit(x, z, y) {
+  let sum = 0, all = 0, tube = null;
+  for (const s of map.cuts.at(x, z)) {
+    const q = onSeg(s, x, z), e = s.e; if (q.d > s.h + (e.c < 4 ? 2.6 : 0.6)) continue;
+    if (e.cut > 1) { if (!(q.t === 0 && s.i === 0) && !(q.t === 1 && s.i === e.p.length - 6)) tube = q.y; } else { const k = (q.t > 0 && q.t < 1 ? 1 : 0.2) / (q.d * q.d + 0.05) ** 1.5; sum += q.y * k; all += k; }   // streets that go down next to each other: a smooth step between them
+  }
+  return tube === null ? (all ? sum / all : null) : y < tube + 3 ? tube : null;
+}
+export const inTunnel = (x, z) => { for (const s of map.cuts.at(x, z)) { if (s.e.cut < 2) continue; const q = onSeg(s, x, z); if (q.d < s.h + 0.6 && q.t > 0 && q.t < 1) return true; } return false; };
+
 // Highest thing to stand on that is not above the head. `out` tells what it was.
 export const under = { deck: null, wall: 0, ramp: null };
 export function groundAt(x, z, y = 50) {
-  let g = terrain(x, z); under.deck = null; under.wall = 0; under.ramp = null;
-  for (const s of map.decks.at(x, z)) {
-    const q = onSeg(s, x, z); if (q.d > s.h) continue;
+  let g = terrain(x, z); under.deck = null; under.wall = 0; under.ramp = null; if (g > -0.5) g = pit(x, z, y) ?? g;
+  // Beyond the end of a piece of deck only fills the gap in a bend: there the next piece (with its own height) is what you stand on
+  const l = map.decks.at(x, z), on = []; for (const s of l) { const q = onSeg(s, x, z); if (q.d > s.h) continue; on.push([s, q, q.t > 0 && q.t < 1]); }
+  for (const [s, q, mid] of on) { if (!mid && on.some((o) => o[2] && Math.abs(o[1].y - q.y) < 1.6)) continue;
     if (q.y <= y + STEP) { if (q.y >= g - 0.01) { if (q.y > g + 0.3 || q.y > 0.3) under.deck = s; g = Math.max(g, q.y); } } else if (q.y < y + 3.6) under.wall = Math.max(under.wall, q.y);
   }
   for (const r of map.ramps) {

@@ -8,6 +8,7 @@ from shapely.strtree import STRtree
 from shapely import make_valid, prepare
 from scipy import ndimage
 from PIL import Image, ImageDraw
+from bridges import rebuild
 
 random.seed(7); rng = np.random.default_rng(7)
 LA0, LO0 = 22.3055, 73.1875
@@ -104,7 +105,7 @@ for w, seg in edges:
     if sum(math.dist(a[:2], b[:2]) for a, b in zip(pts, pts[1:])) < 0.5: continue
     if w['name'] not in nameid: nameid[w['name']] = len(names); names.append(w['name'])
     a = node(seg[0][0], pts[0], pts[0][2]); b = node(seg[-1][0], pts[-1], pts[-1][2])
-    E.append(dict(a=a, b=b, c=w['c'], w=w['w'], one=int(w['one']), n=nameid[w['name']], fly=int(w['fly']), pts=pts, br=w['bridge']))
+    E.append(dict(a=a, b=b, c=w['c'], w=w['w'], one=int(w['one']), n=nameid[w['name']], fly=int(w['fly']), pts=pts, br=w['bridge'], wid=w['id'], link=w['link']))
 print('edges', len(E), 'nodes', len(nodes), 'flyover km', sum(LineString([p[:2] for p in e['pts']]).length for e in E if e['fly']) / 1000)
 # keep only the largest connected drivable network for cars
 gadj = collections.defaultdict(set)
@@ -255,8 +256,7 @@ depth = np.maximum(depth, np.where(lk, 3.2 * np.clip(dl / 5, 0.55, 1), 0))
 depth = np.maximum(depth, 0)
 GR = ndimage.gaussian_filter((raster(green) * 0.75 + raster(woods) * 0.55 + raster(pitch) * 0.5 + (dr < 70) * 0.45).clip(0, 1).astype(float), 1.2)
 kind = (raster(pitch) * 160).astype(np.uint8)
-img = np.dstack([(GR * 255).astype(np.uint8), (depth * 25).clip(0, 255).astype(np.uint8), kind])
-Image.fromarray(img).save('public/data/ground.png', optimize=True)
+def ground(): return np.dstack([(GR * 255).astype(np.uint8), (depth * 25).clip(0, 255).astype(np.uint8), kind])
 
 # ---------------------------------------------------------------- trees
 occ = raster([Polygon(b[0]) for b in B] + clear + modelled + [railZone] + platforms, 2)
@@ -293,18 +293,22 @@ for i, e in enumerate(E):                                                # stree
 for _ in range(30000): plant(random.uniform(X0, X1), random.uniform(Z0, Z1), random.choice([0, 0, 1, 3]), 7)      # back gardens
 print('trees', len(trees))
 
+# ---------------------------------------------------------------- bridges, underpasses and everything else that is not flat
+nodes, B, trees, depth, extra = rebuild(E, nodes, names, osm, P, W, rails, platforms, B, trees, depth, RES)
+
 # ---------------------------------------------------------------- write
+Image.fromarray(ground()).save('public/data/ground.png', optimize=True)
 rnd = lambda v: int(round(v * 10))
 json.dump(dict(
     world=[X0, Z0, X1, Z1], res=RES, names=names, nodes=[[rnd(x), rnd(z), rnd(y)] for x, z, y in nodes],
-    edges=[[e['a'], e['b'], e['c'], rnd(e['w']), e['one'], e['n'], e['fly'] | e.get('over', 0) << 1 | e['net'] << 2, [v for p in e['pts'] for v in (rnd(p[0]), rnd(p[1]), rnd(p[2]))]] for e in E],
+    edges=[[e['a'], e['b'], e['c'], rnd(e['w']), e['one'], e['n'], e['fly'] | e.get('over', 0) << 1 | e['net'] << 2 | e['cut'] << 3, [v for p in e['pts'] for v in (rnd(p[0]), rnd(p[1]), rnd(p[2]))]] for e in E],
     rails=[[int(t.get('service') is None and t.get('railway') == 'rail'), [rnd(v) for p in g.coords for v in p]] for g, t in rails],
     platforms=[[rnd(v) for p in q.exterior.coords for v in p] for g in platforms for q in polys(g)],
     lakes=[[rnd(v) for p in q.exterior.coords for v in p] for q in polys(lakeU)],
     greens=[[rnd(v) for p in q.simplify(2).exterior.coords for v in p] for q in green + woods + pitch if q.area > 300 and q.intersects(W)],
     river=[[rnd(v) for p in l.coords for v in p] for l in river],
     areas=[[n, x, z] for n, x, z, *_ in AREAS], kirti=[rnd(kirti[0]), rnd(kirti[1])],
-    places={k: [rnd(v) for p in max(polys(g), key=lambda q: q.area).exterior.coords for v in p] for k, g in special.items()},
+    bridges=extra, places={k: [rnd(v) for p in max(polys(g), key=lambda q: q.area).exterior.coords for v in p] for k, g in special.items()},
 ), open('public/data/map.json', 'w'), separators=(',', ':'))
 b = io.BytesIO(); b.write(struct.pack('<II', len(B), len(trees)))
 for ring, fl, fr, sh, rd, rc, ar in B:

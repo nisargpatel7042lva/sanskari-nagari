@@ -16,7 +16,7 @@ Works on a laptop or desktop with a keyboard and mouse, and on phones and tablet
 
 ## What you can do
 
-- **Drive around the real city.** About 6 × 5.4 km from OpenStreetMap and Overture Maps: 33,800 buildings, the roads, the Vishwamitri and the Atal Flyover.
+- **Drive around the real city.** About 6 × 5.4 km from OpenStreetMap and Overture Maps: 33,800 buildings, the roads, the Vishwamitri and its bridges, the Atal Flyover and ten more, the solar roof of the Akota bridge, the railway underpasses and the bullet train viaduct.
 - **Visit famous places.** Laxmi Vilas Palace, Mandvi, Nyay Mandir, Sursagar, Kirti Mandir, the Faculty of Arts, Khanderao Market and more.
 - **Dance garba.** Press G anywhere and Jigo dances real steps: be taali, tran taali, hinch and a fourteen-count step. From 7 in the evening, 460 people circle the stage at the garba ground, and every round starts slow and ends fast.
 - **Cause trouble.** Eleven challenges ("kaand"), an RTO checkpoint you can bribe with chai, five-star police, cows, crocodiles and a very useful chappal.
@@ -55,6 +55,7 @@ Everyone is welcome, whether you write code or not. If you know Vadodara, you ca
 | `src/ui` | everything on the screen, menus, map |
 | `src/bot.js` | a test driver, used in development only |
 | `tools/build_map.py` | makes `public/data` from the raw map files |
+| `tools/bridges.py`, `src/world/bridges.js` | flyovers, bridges and underpasses: where and how high they are, and how they look |
 | `tools/landmarks` | the scripts that build the famous buildings and the Sursagar statue |
 | `tools/blender` | the scripts that build cars, stalls, street things and the Joy Train |
 | `tools/audio` | the script that makes the spoken lines |
