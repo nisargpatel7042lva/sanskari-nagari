@@ -114,11 +114,17 @@ function building(g, gd, s, b) {
   let paint = uni ? [0xb57a55, 0xc08a62, 0xd8bd94][(r() * 3) | 0] : shed ? [0x9fb0b4, 0xb7a98f, 0x7d93a0, 0xc9c1ae][(r() * 4) | 0] : (old ? OLD : PAINTS)[(r() * (old ? OLD : PAINTS).length) | 0]; const seed = (r() * 255) | 0;
   const shade = 0.86 + r() * 0.16; g.color(paint); g.col = g.col.map((c) => c * shade); const wallCol = g.col;
   const side = wallCol.map((c) => c * 0.93);
+  // Old city: a long front is really a row of narrow shop-houses, each with its own paint, windows and height
+  const row = []; { const f = b.front, q = (f + 1) % n, L = d2(p[f * 2], p[f * 2 + 1], p[q * 2], p[q * 2 + 1]); if (old && !shed && !tall && L > 10) { const w = []; let sum = 0; while (sum < L - 3) { const k = 4.6 + r() * 4.2; w.push(k); sum += k; } let u = 0; for (const k of w) { const c = OLD[(r() * OLD.length) | 0], t = r(), e = 0.82 + r() * 0.2; row.push({ u0: u, u1: u += (k / sum) * L, up: t < 0.5 ? LAY.haveli : t < 0.72 ? LAY.grille : LAY.balcony, down: b.shop ? (r() < 0.62 ? LAY.shops : LAY.shutters) : LAY.doors, seed: (r() * 255) | 0, top: top + r() * 0.9, col: [c >> 16 & 255, c >> 8 & 255, c & 255].map((v) => v * e), tiles: t < 0.5 && r() < 0.75 }); } } }
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n; const ax = p[i * 2], az = p[i * 2 + 1], bx = p[j * 2], bz = p[j * 2 + 1]; const L = d2(ax, az, bx, bz); if (L < 0.05) continue;
     const bays = Math.max(L < 1.7 ? 0 : 1, Math.round(L / 3.3)); const isFront = i === b.front; const blank = !bays || (!isFront && !shed && r() < 0.2 && L < 11);
     g.fac = [blank ? LAY.plain : upper, isFront || (!b.shop && !blank) ? ground : blank ? LAY.plain : b.shop && r() < 0.5 ? LAY.wall : LAY.doors, seed, fl]; g.col = isFront ? wallCol : side;
     // The ring runs clockwise seen from above, so a -> b has the outside on its right
+    if (isFront && row.length) {
+      for (const h of row) { const X = (u) => ax + ((bx - ax) * u) / L, Z = (u) => az + ((bz - az) * u) / L, k = Math.max(1, Math.round((h.u1 - h.u0) / 3.3)), A = [X(h.u0), Z(h.u0)], B = [X(h.u1), Z(h.u1)]; g.col = h.col; g.fac = [h.up, h.down, h.seed, fl]; g.quad([B[0], 0, B[1]], [A[0], 0, A[1]], [A[0], h.top, A[1]], [B[0], h.top, B[1]], [0, 0, k, 0, k, h.top / FLOOR, 0, h.top / FLOOR]); g.fac = [0, 0, 0, 0]; g.quad([A[0], H, A[1]], [B[0], H, B[1]], [B[0], h.top, B[1]], [A[0], h.top, A[1]]); }
+      continue;
+    }
     g.quad([bx, 0, bz], [ax, 0, az], [ax, top, az], [bx, top, bz], [0, 0, bays || 1, 0, bays || 1, top / FLOOR, 0, top / FLOOR]);
     g.fac = [0, 0, 0, 0]; g.quad([ax, H, az], [bx, H, bz], [bx, top, bz], [ax, top, az]);
   }
@@ -138,9 +144,17 @@ function building(g, gd, s, b) {
   if (L > 2.6) {
     const bays = Math.max(1, Math.round(L / 3.3)), bw = L / bays; const at = (u, o) => [ax + dx * u + nx * o, az + dz * u + nz * o];
     if (!shed && (b.shop || b.rd < 12)) {
-      const deep = upper === LAY.balcony || upper === LAY.haveli ? 0.95 : 0.4; const light = wallCol.map((c) => Math.min(255, c * 1.06 + 8));
-      for (let y = 1; y <= Math.min(fl, 12); y++) { if (y === fl && deep > 0.5) continue; const [x, z] = at(L / 2, deep / 2); g.col = light; g.box(x, y * FLOOR - 0.12, z, L, 0.13, deep, ang, y < 3 ? 63 : 55);
-        if (deep > 0.5 && y < fl) { const [x2, z2] = at(L / 2, deep - 0.04); if (upper === LAY.haveli) { g.col = [92, 58, 36]; g.box(x2, y * FLOOR + 0.78, z2, L, 0.09, 0.09, ang); for (let i = 0; i <= bays * 5; i++) { const [a, c] = at((i / (bays * 5)) * L, deep - 0.04); g.box(a, y * FLOOR, c, 0.06, 0.8, 0.06, ang, 15); } } else { g.col = seed % 3 ? light : [60, 62, 64]; g.box(x2, y * FLOOR, z2, L, 0.92, 0.07, ang, 31); } } }
+      for (const h of row.length ? row : [{ u0: 0, u1: L, up: upper, seed, col: wallCol }]) {
+        const w = h.u1 - h.u0, m = (h.u0 + h.u1) / 2, deep = h.up === LAY.balcony || h.up === LAY.haveli ? 0.95 : 0.4, light = h.col.map((c) => Math.min(255, c * 1.06 + 8)), nb = Math.max(1, Math.round(w / 3.3));
+        for (let y = 1; y <= Math.min(fl, 12); y++) { if (y === fl && deep > 0.5) continue; const [x, z] = at(m, deep / 2); g.col = light; g.box(x, y * FLOOR - 0.12, z, w, 0.13, deep, ang, y < 3 ? 63 : 55);
+          if (deep > 0.5 && y < fl) { const [x2, z2] = at(m, deep - 0.04); if (h.up === LAY.haveli) { g.col = [92, 58, 36]; g.box(x2, y * FLOOR + 0.78, z2, w, 0.09, 0.09, ang); for (let i = 0; i <= nb * 5; i++) { const [a, c] = at(h.u0 + (i / (nb * 5)) * w, deep - 0.04); g.box(a, y * FLOOR, c, 0.06, 0.8, 0.06, ang, 15); } } else { g.col = h.seed % 3 ? light : [60, 62, 64]; g.box(x2, y * FLOOR, z2, w, 0.92, 0.07, ang, 31); } } }
+        if (!row.length) continue; const [x0, z0] = at(h.u0, 0.06); g.col = light; g.box(x0, 0, z0, 0.3, h.top, 0.16, ang, 29);          // the seam between two houses
+        if (h.tiles) {          // a tiled roof edge on carved posts
+          const A = at(h.u0 + 0.05, 1.35), B = at(h.u1 - 0.05, 1.35), C = at(h.u1 - 0.05, 0), D = at(h.u0 + 0.05, 0), y0 = H + 0.05, y1 = H + 0.95; g.col = [158, 84, 56]; g.quad([A[0], y0, A[1]], [B[0], y0, B[1]], [C[0], y1, C[1]], [D[0], y1, D[1]]); g.col = [88, 56, 36]; g.quad([B[0], y0 - 0.03, B[1]], [A[0], y0 - 0.03, A[1]], [D[0], y1 - 0.03, D[1]], [C[0], y1 - 0.03, C[1]]); const e = at(m, 1.35); g.box(e[0], y0 - 0.14, e[1], w - 0.1, 0.16, 0.07, ang, 47);
+          g.col = [132, 66, 44]; for (let i = 1; i < w * 2.2; i++) { const u = h.u0 + i / 2.2, a = at(u, 1.33), c = at(u, 0.02); g.rod([a[0], y0 + 0.03, a[1]], [c[0], y1 + 0.03, c[1]], 0.045, 3); }
+          g.col = [92, 58, 36]; if (fl > 1) for (let i = 0; i <= nb; i++) { const [a, c] = at(h.u0 + 0.12 + (i / nb) * (w - 0.24), deep - 0.05); g.box(a, (fl - 1) * FLOOR, c, 0.15, FLOOR + 0.12, 0.15, ang, 15); g.box(a, H - 0.34, c, 0.7, 0.16, 0.13, ang, 47); }
+        }
+      }
     }
     return { b, ax, az, dx, dz, nx, nz, L, bays, bw, ang, r };
   }

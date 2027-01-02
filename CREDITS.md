@@ -58,6 +58,16 @@ No part of these is in the game:
 | Red Church | [The Red Church.jpg](https://commons.wikimedia.org/wiki/File:The_Red_Church.jpg) | Sharvarism | CC BY-SA 4.0 |
 | Kashi Vishwanath | [Kashi Vishwanath Temple (Vadodara).jpg](https://commons.wikimedia.org/wiki/File:Kashi_Vishwanath_Temple_%28Vadodara%29.jpg) | Nuv proj | CC BY-SA 4.0 |
 | Central bus station | [Vadodara Bus Terminal Exterior.jpg](https://commons.wikimedia.org/wiki/File:Vadodara_Bus_Terminal_Exterior.jpg) | Narendra Modi | CC BY-SA 2.0 |
+| Central Library | [Central Library Baroda - Vadodara - Gujarat - DSC0001.jpg](https://commons.wikimedia.org/wiki/File:Central_Library_Baroda_-_Vadodara_-_Gujarat_-_DSC0001.jpg) | Snehrashmi | CC BY-SA 4.0 |
+| Central Library | [Americana 1920 Libraries - Central Library of Baroda India.jpg](https://commons.wikimedia.org/wiki/File:Americana_1920_Libraries_-_Central_Library_of_Baroda_India.jpg) | Unknown photographer | Public domain |
+| Pratap Vilas Palace | [Pratap Villas Palace.jpg](https://commons.wikimedia.org/wiki/File:Pratap_Villas_Palace.jpg) | Nitin Sharma | CC BY-SA 4.0 |
+| Suryanarayan Temple | [SURYA NARAYAN TEMPLE.jpg](https://commons.wikimedia.org/wiki/File:SURYA_NARAYAN_TEMPLE.jpg) | 8VIRAG9 | CC BY-SA 4.0 |
+| Vadodara Junction | [Vadodara Junction.jpg](https://commons.wikimedia.org/wiki/File:Vadodara_Junction.jpg) | Superfast1111 | CC BY-SA 3.0 |
+| Vadodara Junction | [Vadrail.jpg](https://commons.wikimedia.org/wiki/File:Vadrail.jpg) | Akaravadra | CC BY-SA 4.0 |
+| Vadodara Junction | [Vjrail.jpg](https://commons.wikimedia.org/wiki/File:Vjrail.jpg) | Bracknell at English Wikipedia | Public domain |
+| Kala Ghoda | [Equestrian statue, Kala-Ghoda-Vadodara.jpg](https://commons.wikimedia.org/wiki/File:Equestrian_statue,_Kala-Ghoda-Vadodara.jpg) | Nichalp | CC BY 2.5 |
+| Tambekar Wada | [Fresco Rooms in Bhau Tambekar's Wada.jpg](https://commons.wikimedia.org/wiki/File:Fresco_Rooms_in_Bhau_Tambekar%27s_Wada.jpg) | Snehrashmi | CC BY-SA 4.0 |
+| Tambekar Wada | [Fresco Rooms in Bhau Tambekar's Wada 01.jpg](https://commons.wikimedia.org/wiki/File:Fresco_Rooms_in_Bhau_Tambekar%27s_Wada_01.jpg) | 8VIRAG9 | CC BY-SA 4.0 |
 
 ## Recordings
 

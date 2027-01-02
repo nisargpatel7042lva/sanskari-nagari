@@ -5,7 +5,7 @@ export function startRoam(s) {
   scene = s; [...SIGHTS.map((q) => q.slice(1)), ...MORE].forEach(([x, z], i) => { if (store.kites.includes(i)) return; const y = i === 12 || (x < -2200 && Math.abs(z) < 1100 && i > 13) ? 7 : 0; const r = nearestRoad(x, z, { max: 160, net: false, y }) ?? { x, z, y: 0 }; for (let n = 0, h; n < 4 && (h = pushOut(r.x, r.z, 1, r.y)); n++) r.x = h.b ? h.b.box[0] - 8 : r.x - 3; const o = kite(0.95);   // never inside a wall
     o.position.set(r.x, groundAt(r.x, r.z, r.y + 0.5) + 1.7, r.z); scene.add(o); const b = { x: r.x, z: r.z, kite: true, edge: false }; blips.push(b); kites.push({ i, o, x: r.x, z: r.z, y: o.position.y, b }); });
   for (const [x, z, t, name] of SHOPS) { const p = onRoad(x, z, { big: 5 }); beam(p.x, p.z, { r: 3, h: 2.2, color: t === 'P' ? 0x4a7dff : 0xff7a2c }); places.push({ ...p, t, name }); blips.push({ x: p.x, z: p.z, t, color: t === 'P' ? '#4a7dff' : '#ff7a2c', label: name, r: 8 }); }
-  JOBS.forEach((j, i) => { const p = onRoad(j.at[0], j.at[1], { big: 5, max: 90 }); j.spot = p; j.beam = beam(p.x, p.z, { r: 3, h: 7, color: 0xe8357f }); j.blip = { x: p.x, z: p.z, t: String(i + 1), color: '#e8357f', label: j.name, r: 9 }; blips.push(j.blip); });
+  JOBS.forEach((j, i) => { const p = onRoad(j.at[0], j.at[1], { big: 5, max: 90 }); j.spot = p; j.beam = beam(p.x, p.z, { r: 3, h: 7, color: 0xe8357f }); j.blip = { x: p.x, z: p.z, t: String(i + 1), color: '#e8357f', label: j.name, r: 9, job: j }; blips.push(j.blip); });
 }
 export const showBeams = (v) => { for (const j of JOBS) j.beam.visible = v; }; let near = null, act = null;
 export function updateRoam(dt) {

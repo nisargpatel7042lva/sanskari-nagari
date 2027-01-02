@@ -49,6 +49,6 @@ export function updateRto(dt) {
   // speed cameras
   if (v && !run.job && player.speed > 16.7) for (const c of cams) { c.cool -= dt; if (c.cool > 0 || Math.abs(c.y - player.y) > 2.5 || d2(c.x, c.z, player.x, player.z) > c.w) continue; c.cool = 30; G.snap = { km: Math.round(player.speed * 3.6), place: c.name || 'Vadodara' }; } else for (const c of cams) c.cool -= dt;
 }
-export function takePhoto(canvas) { const s = G.snap; if (!s) return; G.snap = null; const fine = s.km > 110 ? 1000 : s.km > 85 ? 500 : 300; const p = Math.min(hud.cash, fine); hud.cash -= p; keep(); photo(canvas, s.km, 50, fine, s.place); play.shutter?.(); }
+export function takePhoto(canvas) { const s = G.snap; if (!s) return; G.snap = null; if (s.free) { photo(canvas, s.km, 50, s.fine, s.place); play.shutter?.(); return; } const fine = s.km > 110 ? 1000 : s.km > 85 ? 500 : 300; const p = Math.min(hud.cash, fine); hud.cash -= p; keep(); photo(canvas, s.km, 50, fine, s.place); play.shutter?.(); }
 on('knock', (l, v) => { if (!l.bar || l.gone) return; const sp = Math.hypot(v?.vx ?? 0, v?.vz ?? 0); if (sp < 3) return; l.gone = true; const m = l.bar; fling(m, new THREE.Vector3(v.vx * 0.7, 3 + sp * 0.1, v.vz * 0.7), new THREE.Vector3(rand(-3, 3), rand(-2, 2), rand(-3, 3)), 6); fx.dust(l.x, 0, l.z, 1); if (v.driver === 'player' && l.rto.live) { if (talking === l.rto) { closeMemo(); free(); } ran(l.rto); } });
 on('hijack', (v) => { v.stolen = true; }); on('steal', (v) => { v.stolen = true; }); on('jobstart', () => { if (talking) { closeMemo(); talking = null; } G.snap = null; });

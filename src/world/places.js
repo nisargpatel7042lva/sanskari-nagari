@@ -17,9 +17,15 @@ export const PLACES = [
   { file: 'market', x: 1430, z: 976, turn: -2.67, flood: 0.5, scale: 0.94 },
   { file: 'church', x: 490, z: -1432, turn: 0.39, flood: 0.4 },       // in Fatehgunj, on a free plot by a road; the exact one is not in the map data
   { file: 'kashi', x: 747, z: 2028, turn: -1.37, flood: 0.45 },
+  { file: 'ghoda', x: 60.5, z: -380.5, turn: 0.35, flood: 0.5 },      // in the middle of its circle, looking south
+  { file: 'junction', x: -681, z: -560, turn: 1.642, flood: 0.4 },
+  { file: 'tambekar', x: 1192, z: 308, turn: Math.PI, flood: 0.4 },
+  { file: 'library', x: 2369, z: 485, turn: Math.PI / 2, flood: 0.35 },
+  { file: 'surya', x: 1003, z: 222, turn: Math.PI / 2, flood: 0.5 },
+  { file: 'pratap', x: 1160, z: 2634, turn: Math.PI, flood: 0.7 },      // about 110 m north of the real spot, which lies just outside our map
   { file: 'bus', x: -599, z: -884, turn: 0.19, flood: 0.25, scale: 0.9 },
 ];
-const VERSION = 4;      // raise this when a landmark changes: browsers keep the files for a day
+const VERSION = 5;      // raise this when a landmark changes: browsers keep the files for a day
 const NOTHING = new Float32Array(0), FREE = function () { this.array = NOTHING; }; const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); try { MeshoptDecoder.useWorkers(lite ? 1 : 2); } catch { /* then it unpacks on the page itself */ } let world, show, busy = 0;
 // First only what is solid, for all of them
 export async function loadPlaces(scene, prepare) {

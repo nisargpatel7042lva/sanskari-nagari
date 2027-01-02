@@ -6,7 +6,7 @@ const foot = () => mode === 'foot', car = () => mode === 'car', out = () => foot
 const LIST = [ // name, what it says, which key it stands for, when it shows
   ['go', 'GO', 'KeyW', car], ['stop', 'BRAKE', 'KeyS', car], ['drift', 'DRIFT', 'Space', car], ['horn', 'HORN', 'KeyH', car], ['out', 'GET OUT', 'KeyF', car], ['radio', '♫', 'KeyR', car],
   ['hit', 'HIT', 'Mouse0', foot], ['jump', 'JUMP', 'Space', foot], ['in', 'GET IN', 'KeyF', () => foot() && near], ['throw', 'CHAPPAL', 'KeyQ', out], ['use', 'USE', 'KeyE', () => out() && hint.key === 'KeyE'], ['garba', 'GARBA', 'KeyG', foot], ['view', 'VIEW', 'KeyC', out],
-  ['memo', 'MEMO', 'Digit1', () => mode === 'raja'], ['pass', 'JAVA DO', 'Digit2', () => mode === 'raja'], ['pause', 'II', 'Escape', () => mode !== ''],
+  ['pull', 'KHEENCH', 'Space', () => mode === 'kite'], ['memo', 'MEMO', 'Digit1', () => mode === 'raja'], ['pass', 'JAVA DO', 'Digit2', () => mode === 'raja'], ['pause', 'II', 'Escape', () => mode !== ''],
 ];
 function button([name, text, code]) {
   const b = el('button', { type: 'button', class: `tb ${name} hide`, textContent: text, 'aria-label': name === 'pause' ? 'Pause' : name === 'radio' ? 'Radio' : text }); PAD[name] = b; const up = () => { if (held.get(b) === undefined) return; held.delete(b); b.classList.remove('down'); release(code); };
@@ -26,7 +26,7 @@ export function startTouch() {
 }
 function move(e) { let x = e.clientX - thumb.x, y = e.clientY - thumb.y; const d = Math.hypot(x, y) || 1, k = Math.min(1, d / R); x = (x / d) * k; y = (y / d) * k; knob.style.transform = `translate(${x * R}px,${y * R}px)`; const soft = (v) => (Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.25); thumb.sx = soft(x); thumb.sy = soft(-y); stick.run = d > R * 1.25; }
 export function touchFrame() {
-  if (!root) return; const g = current(), was = mode; mode = G.state !== 'play' ? '' : g ? 'garba' : run.job?.id === 'raja' ? 'raja' : player.car ? 'car' : 'foot'; tick -= 1; if (tick < 0) { tick = 8; near = mode === 'foot' && !player.carry && Boolean(nearVehicle()); }
+  if (!root) return; const g = current(), was = mode; mode = G.state !== 'play' ? '' : g ? 'garba' : run.job?.id === 'raja' ? 'raja' : run.job?.pad ? run.job.pad : player.car ? 'car' : 'foot'; tick -= 1; if (tick < 0) { tick = 8; near = mode === 'foot' && !player.carry && Boolean(nearVehicle()); }
   if (was !== mode) { if (!mode || mode === 'garba') letGo(); root.classList.toggle('hide', !mode); root.className = `${mode ? '' : 'hide'} ${mode}`.trim(); } if (!mode) return;
   for (const [name, , , show] of LIST) { const b = PAD[name], s = Boolean(show()); if (b.shown !== s) { b.shown = s; b.classList.toggle('hide', !s); if (!s) b.up(); } }
   if (thumb) { stick.x = thumb.sx; stick.y = mode === 'car' ? (keys.has('KeyW') || keys.has('KeyS') ? 0 : thumb.sy > 0.55 ? 1 : thumb.sy < -0.7 ? -1 : 0) : thumb.sy; }
